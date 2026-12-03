@@ -15,10 +15,11 @@ Open the GitHub Pages site, tap **Create a room**, and send the invite link to y
 ## How it works
 
 - One static file: `index.html`. No build step, no backend.
-- Players connect directly to each other (WebRTC) through [PeerJS](https://peerjs.com/); the free public PeerJS server is used only to introduce the two browsers.
+- The two phones exchange moves through free public MQTT message servers (HiveMQ and EMQX) over secure websockets, which work on mobile data and Wi-Fi alike. The game connects to both at once and ignores duplicates, so one server being down doesn't stop play.
 - **Hidden squads stay hidden.** Each phone keeps its own squad and never sends it during the round. At "Ready" it shares only a fingerprint (hash) of the squad plus a random salt. When a splat lands on you, your own phone works out the hits and reports them.
 - **No fibbing.** At the end of the round both squads are revealed and checked against the fingerprints and every reported result; the game shows whether the round was fair.
-- The room creator's browser keeps the shared game state (turns, splats, score) and relays it to the other player.
+- The room creator's browser keeps the shared game state (turns, splats, score). The latest state is kept on the server, so the other player sees it right away when they reopen the room.
+- Room codes are not secret, and anyone who knows one can watch that room's messages. Squad positions are never in them.
 - Games are saved in each browser, so you can close the page and reopen the room from **Your games**.
 
 ## Deploy

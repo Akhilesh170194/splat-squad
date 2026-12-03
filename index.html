@@ -136,13 +136,13 @@ label{font-weight:800;display:block;margin-bottom:6px}
   <div id="toast" class="toast" hidden></div>
 </div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const W=300, H=400, FR=0.05, PREFIX='splatsquad-v1-', MINN=1, MAXN=8;
+const W=300, H=400, FR=0.05, MINN=1, MAXN=8;
 const sizeOf=r=>Math.min(MAXN,Math.max(MINN,(r&&+r.size)||4));
 let pickN=Math.min(MAXN,Math.max(MINN,+LS.get('ss-n',4)||4));
 const other=s=>s==='A'?'B':'A';
@@ -151,7 +151,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/0.75);
 const clamp=v=>Math.min(.97,Math.max(.03,v));
 
 let me=LS.get('ss-id',null); if(!me){me='p'+Math.random().toString(36).slice(2,10);LS.set('ss-id',me)}
-let nextN=null, room=null, code=null, role=null, peer=null, conn=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
+let nextN=null, room=null, code=null, role=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
 
 /* ---------- drawing ---------- */
 function blot(x,y,r,seed,cls=''){
@@ -267,75 +267,103 @@ function reduce(r,uid,a){
   return null;
 }
 
-/* ---------- networking ---------- */
+/* ---------- networking ----------
+   The two phones talk through free public MQTT message servers over secure websockets,
+   which work on almost any network (direct phone-to-phone links are often blocked on
+   mobile data). We connect to two servers at once and ignore duplicates, so one being
+   down doesn't stop the game. Nothing secret is sent: squads stay on each phone. */
+const BROKERS=window.SS_BROKERS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const TOPIC='splatsquad/v2/';
+let clients=[], seen=new Set(), pres={host:{},guest:{}};
+const online=side=>Object.values(pres[side]).some(Boolean);
+const netUp=()=>clients.some(c=>c.connected);
 function setConn(t,cls){const el=$('#conn');el.textContent=t;el.className='conn '+cls}
+function connStatus(){
+  if(!code)return;
+  if(!netUp())return setConn(clients.length?'Connecting…':'Offline','wait');
+  if(role==='host'){const g=online('guest');setConn(g?'Connected':room?.B?room.B.name+' is offline':'Waiting for partner',g?'ok':'wait')}
+  else{const h=online('host');setConn(h?'Connected':(room?.A?.name||'Host')+"'s phone is offline",h?'ok':'bad')}
+}
 function saveGame(){
   const g=LS.get('ss-games',[]).filter(x=>x.code!==code);
   g.unshift({code,role,updated:Date.now(),vs:room?(room[other(derive(room).seat||'A')]?.name||''):'',round:room?.round||1,room:role==='host'?room:null});
   LS.set('ss-games',g.slice(0,6));
 }
+function pub(sub,obj,retain){
+  const m=JSON.stringify({...obj,mid:Math.random().toString(36).slice(2)+Date.now().toString(36)});
+  let ok=false;for(const c of clients)if(c.connected){c.publish(TOPIC+code+'/'+sub,m,{qos:1,retain:!!retain});ok=true}
+  return ok;
+}
 function act(a){ // a player action from this device
   a.name=myName();
   if(role==='host'){const n=reduce(room,me,a);if(n)setRoom(n)}
-  else if(conn?.open)conn.send(a);
-  else toast('Not connected yet');
+  else if(!netUp())toast('Not connected yet');
+  else{if(!online('host')&&['shot','ready','rematch','size'].includes(a.type))toast((room?.A?.name||'Host')+"'s phone is offline");pub('to-host',a)}
 }
-function broadcast(){if(role==='host'&&conn?.open&&room?.B)conn.send({type:'state',room})}
-function stopNet(){gen++;clearTimeout(retry);try{conn?.close()}catch{}try{peer?.destroy()}catch{}peer=null;conn=null}
-function startHost(c,saved){
-  stopNet();const my=gen;
-  code=c;role='host';
-  room=saved||{code:c,size:pickN,A:{uid:me,name:myName(),ready:false,commit:null,reveal:null},B:null,round:1,shots:[],history:[]};
-  room.A.name=room.A.uid===me?myName():room.A.name;
-  setRoom(room);
-  setConn('Starting room…','wait');
-  if(!window.Peer){setConn('Offline: could not load the connection library','bad');return}
-  peer=new Peer(PREFIX+c);
-  peer.on('open',()=>{if(my!==gen)return;setConn(room.B?'Waiting for '+room.B.name+' to reconnect':'Waiting for partner','wait')});
-  peer.on('connection',cn=>{
-    if(my!==gen)return;
-    cn.on('data',a=>{
-      if(!a||typeof a!=='object'||typeof a.uid!=='string')return;
-      if(room.B&&room.B.uid!==a.uid&&a.type!=='join')return;
-      if(a.type==='join'){
-        if(room.B&&room.B.uid!==a.uid){cn.send({type:'full'});setTimeout(()=>cn.close(),300);return}
-        if(conn&&conn!==cn)try{conn.close()}catch{}
-        conn=cn;setConn('Connected','ok');
-      }
-      if(cn!==conn)return;
-      const n=reduce(room,a.uid,a);if(n)setRoom(n);else broadcast();
+function broadcast(){if(role==='host'&&room)pub('state',{room},true)}
+function stopNet(){
+  gen++;
+  const side=role==='host'?'host':'guest';
+  for(const c of clients){try{if(c.connected&&code)c.publish(TOPIC+code+'/presence/'+side,'',{qos:1,retain:true});c.end(false)}catch{}}
+  clients=[];pres={host:{},guest:{}};seen.clear();
+}
+function onMsg(cl,sub,text){
+  if(sub.startsWith('presence/')){
+    const side=sub.slice(9);if(side!=='host'&&side!=='guest')return;
+    const was=online(side);pres[side][cl]=text==='on';
+    if(role==='guest'&&side==='host'&&!was&&online('host')){sent.clear();pub('to-host',{type:'join',uid:me,name:myName()})}
+    if(role==='host'&&side==='guest'&&!was&&online('guest'))broadcast();
+    return connStatus();
+  }
+  let m;try{m=JSON.parse(text)}catch{return}
+  if(!m||typeof m!=='object')return;
+  if(m.mid){if(seen.has(m.mid))return;seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
+  if(sub==='state'&&role==='guest'){
+    if(m.full===me){toast('That room is full');leave();return}
+    if(m.room&&m.room.code===code&&typeof m.room==='object')setRoom(m.room);
+  }
+  if(sub==='to-host'&&role==='host'&&room){
+    const a=m;if(typeof a.uid!=='string'||a.uid===me)return;
+    if(room.B&&room.B.uid!==a.uid){if(a.type==='join')pub('state',{full:a.uid});return}
+    const n=reduce(room,a.uid,a);if(n)setRoom(n);else broadcast();
+  }
+}
+function startNet(c,r){
+  const my=gen;code=c;role=r;
+  const side=r==='host'?'host':'guest';
+  if(!window.mqtt){setConn('Could not load the connection library. Check your internet and reload.','bad');return}
+  BROKERS.forEach((url,i)=>{
+    let cl;
+    try{cl=mqtt.connect(url,{clientId:'ss_'+Math.random().toString(36).slice(2,12),clean:true,reconnectPeriod:3000,connectTimeout:10000,keepalive:20,
+      will:{topic:TOPIC+c+'/presence/'+side,payload:'',qos:1,retain:true}})}catch{return}
+    clients.push(cl);
+    cl.on('connect',()=>{
+      if(my!==gen)return;
+      cl.subscribe([TOPIC+c+'/state',TOPIC+c+'/to-host',TOPIC+c+'/presence/+'],{qos:1});
+      cl.publish(TOPIC+c+'/presence/'+side,'on',{qos:1,retain:true});
+      if(r==='host')broadcast();else pub('to-host',{type:'join',uid:me,name:myName()});
+      connStatus();
     });
-    cn.on('close',()=>{if(cn===conn&&my===gen){conn=null;setConn('Partner offline','bad')}});
+    cl.on('close',()=>{if(my!==gen)return;pres.host[i]=false;pres.guest[i]=false;connStatus()});
+    cl.on('error',()=>{});
+    cl.on('message',(t,buf)=>{if(my===gen)onMsg(i,t.slice((TOPIC+c+'/').length),buf.toString())});
   });
-  peer.on('disconnected',()=>{if(my===gen)try{peer.reconnect()}catch{}});
-  peer.on('error',e=>{
-    if(my!==gen)return;
-    if(e.type==='unavailable-id'){setConn('Reopening room…','wait');retry=setTimeout(()=>startHost(c,room),4000)}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setConn('Connection trouble, retrying…','bad');retry=setTimeout(()=>startHost(c,room),5000)}
-  });
+  connStatus();
+}
+function startHost(c,saved){
+  stopNet();
+  room=saved||{code:c,size:pickN,A:{uid:me,name:myName(),ready:false,commit:null,reveal:null},B:null,round:1,shots:[],history:[]};
+  if(room.A.uid===me)room.A.name=myName();
+  code=c;role='host';
+  startNet(c,'host');
+  setRoom(room);
 }
 function startGuest(c){
-  stopNet();const my=gen;
-  code=c;role='guest';room=null;lastLen=-1;
+  stopNet();
+  room=null;lastLen=-1;code=c;role='guest';
   $('#prompt').textContent='Connecting to room '+c+'…';$('#sheets').innerHTML='';$('#actions').innerHTML='';$('#score').innerHTML='';
-  render();setConn('Connecting…','wait');
-  if(!window.Peer){setConn('Offline: could not load the connection library','bad');return}
-  peer=new Peer();
-  const dial=()=>{
-    if(my!==gen)return;
-    const cn=peer.connect(PREFIX+c,{reliable:true});
-    const t=setTimeout(()=>{if(!cn.open&&my===gen){setConn('Room not answering, retrying…','bad');try{cn.close()}catch{};retry=setTimeout(dial,3000)}},9000);
-    cn.on('open',()=>{clearTimeout(t);if(my!==gen)return;conn=cn;setConn('Connected','ok');cn.send({type:'join',uid:me,name:myName()})});
-    cn.on('data',m=>{if(my!==gen||!m)return;if(m.type==='full'){toast('That room is full');leave();return}if(m.type==='state'&&m.room)setRoom(m.room)});
-    cn.on('close',()=>{clearTimeout(t);if(my!==gen)return;conn=null;setConn('Reconnecting…','bad');retry=setTimeout(dial,3000)});
-  };
-  peer.on('open',dial);
-  peer.on('disconnected',()=>{if(my===gen)try{peer.reconnect()}catch{}});
-  peer.on('error',e=>{
-    if(my!==gen)return;
-    if(e.type==='peer-unavailable'){setConn('Room '+c+' is not open right now. Retrying…','bad');clearTimeout(retry);retry=setTimeout(dial,4000)}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setConn('Connection trouble, retrying…','bad');retry=setTimeout(()=>startGuest(c),5000)}
-  });
+  render();startNet(c,'guest');
+  const my=gen;setTimeout(()=>{if(my===gen&&!room)$('#prompt').textContent='Still looking for room '+c+'. Check the code, and make sure the other phone has the game open.'},12000);
 }
 
 /* ---------- room state ---------- */
@@ -350,6 +378,10 @@ function setRoom(r){
   lastLen=n;
   if(role==='host')broadcast();
   saveGame();render();
+  autoAnswer();
+}
+function autoAnswer(){
+  if(!room)return;const d=derive(room);
   // My phone answers splats that land on me, and reveals my squad once the round is over
   const sq=mySquad();
   if(d.seat&&sq){
@@ -362,7 +394,7 @@ function setRoom(r){
   }
 }
 // The guest may reconnect and miss a message: re-send any answers the host doesn't have yet
-setInterval(()=>{if(role==='guest'&&conn?.open&&room){const d=derive(room);if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat)sent.delete(code+':'+room.round+':'+d.pending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(code+':'+room.round+':rv');}},4000);
+setInterval(()=>{if(role==='guest'&&netUp()&&online('host')&&room){const d=derive(room);if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat)sent.delete(code+':'+room.round+':'+d.pending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(code+':'+room.round+':rv');autoAnswer();}},4000);
 
 /* ---------- render ---------- */
 const nameOf=s=>(room?.[s]?.name)||(s==='A'?'Player 1':'Player 2');
