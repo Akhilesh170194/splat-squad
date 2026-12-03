@@ -136,7 +136,7 @@ label{font-weight:800;display:block;margin-bottom:6px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const W=300, H=400, FR=0.06, PREFIX='splatsquad-v1-';
+const W=300, H=400, FR=0.05, PREFIX='splatsquad-v1-';
 const other=s=>s==='A'?'B':'A';
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/0.75);
@@ -153,7 +153,7 @@ function blot(x,y,r,seed,cls=''){
   let s=m(p[n-1],p[0]), d=`M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
   for(let i=0;i<n;i++){const q=m(p[i],p[(i+1)%n]);d+=`Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
   let drops='';
-  for(let i=0;i<3;i++){const a=R()*6.28, k=rr*(1.15+R()*.45);drops+=`<circle cx="${(cx+Math.cos(a)*k).toFixed(1)}" cy="${(cy+Math.sin(a)*k).toFixed(1)}" r="${(rr*(.1+R()*.12)).toFixed(1)}"/>`}
+  for(let i=0;i<3;i++){const a=R()*6.28, k=rr*(1.1+R()*.3);drops+=`<circle cx="${(cx+Math.cos(a)*k).toFixed(1)}" cy="${(cy+Math.sin(a)*k).toFixed(1)}" r="${(rr*(.06+R()*.07)).toFixed(1)}"/>`}
   return `<g class="${cls}" fill="var(--red)" opacity=".88"><path d="${d}"/>${drops}<ellipse cx="${(cx-rr*.3).toFixed(1)}" cy="${(cy-rr*.35).toFixed(1)}" rx="${(rr*.22).toFixed(1)}" ry="${(rr*.12).toFixed(1)}" fill="#fff" opacity=".35"/></g>`;
 }
 function fig(x,y,color,state=''){
@@ -190,7 +190,7 @@ function newSalt(){const a=new Uint32Array(4);try{crypto.getRandomValues(a)}catc
 const sqKey=()=>'ss-sq-'+code+'-'+(room?.round||1);
 const mySquad=()=>LS.get(sqKey(),null);
 // The splat landing spot depends only on aim + seed, so both phones agree on it
-function landing(ax,ay,seed){const R=mulberry(seed),g=()=>(R()+R()+R()+R()-2)*1.7;const x=clamp(ax+g()*.035),y=clamp(ay+g()*.035*.75),r=+(.1+R()*.05).toFixed(4);return {x:+x.toFixed(4),y:+y.toFixed(4),r}}
+function landing(ax,ay,seed){const R=mulberry(seed),g=()=>(R()+R()+R()+R()-2)*1.7;const x=clamp(ax+g()*.035),y=clamp(ay+g()*.035*.75),r=+(.08+R()*.04).toFixed(4);return {x:+x.toFixed(4),y:+y.toFixed(4),r}}
 function judge(figs,deadSet,s){const alive=figs.map((f,i)=>i).filter(i=>!deadSet.has(i));const hits=alive.filter(i=>dist(figs[i],s)<s.r+FR);return {hits,close:!hits.length&&alive.some(i=>dist(figs[i],s)<s.r+FR+.07)}}
 
 /* ---------- game rules (pure) ---------- */
