@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Splat Squad: a two-player online game. Hide four stick buddies, splat blind, last squad standing wins.">
+<title>Splat Squad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a playful two-player game for a couple
+   IDEA two sheets of paper on a counter, hidden stick squads, lipstick splats
+   PICTURE the paper sheets themselves, cartoon stick figures and red blots
+   COLOUR sunny yellow ground, navy ink, white paper, lipstick red, blue (you), violet (them)
+   TYPE Baloo 2 display + Nunito text
+   LAYOUT header + score chips; two sheets side by side >=760px, one big sheet with tabs on phone; action bar under */
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1c1a36);--ink:light-dark(#1d1b33,#f4f1ff);--line:#1d1b33;--panel:light-dark(#fff6c9,#2a2752);--muted:light-dark(#5b5470,#b9b4da);--red:#ff2e56;--me:#2563ff;--them:#9b3dff;--paper:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:1180px;margin:0 auto;padding-block:16px 24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(40px,7vw,64px);font-weight:800}
+h3{font-size:20px;margin:18px 0 8px}
+.lead{font-size:18px;margin:6px 0 18px;max-width:34em}
+.btn{font:800 16px Nunito,sans-serif;border:3px solid var(--line);background:#fff;color:#1d1b33;border-radius:14px;padding:10px 18px;min-height:46px;cursor:pointer;box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.red{background:var(--red);color:#fff}
+.btn.blue{background:var(--me);color:#fff}
+.btn.big{font-size:19px;padding:12px 22px;width:100%}
+.btn.ghost{box-shadow:none;border-width:2px;min-height:40px;padding:6px 14px;background:transparent;color:var(--ink);border-color:currentColor}
+input{font:700 16px Nunito,sans-serif;border:3px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;background:#fff;color:#1d1b33;width:100%}
+label{font-weight:800;display:block;margin-bottom:6px}
+.lgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.hero{background:var(--panel);border:3px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 var(--line)}
+.hero svg{display:block;width:100%;height:auto}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px 16px 16px;margin:0;list-style:none;color:#1d1b33;background:#fff;border-top:3px solid var(--line)}
+.steps li{font-size:15px}
+.steps b{display:block;font-family:"Baloo 2",sans-serif;font-size:18px}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 6px 0 var(--line)}
+.row{display:flex;gap:10px;margin-top:12px}
+.row input{flex:1;text-transform:uppercase;letter-spacing:.15em}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:#fff;color:#1d1b33;border:2px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px}
+.item .t{flex:1;line-height:1.25}
+.item small{color:#5b5470;display:block}
+.empty{color:var(--muted);font-size:15px;margin:0}
+.note{font-size:14px;color:var(--muted);margin:12px 0 0}
+.gbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{font:800 15px Nunito,sans-serif;background:#fff;color:#1d1b33;border:2px solid var(--line);border-radius:999px;padding:4px 12px;letter-spacing:.08em}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:14px 0 6px}
+.pl{display:flex;flex-direction:column;gap:2px}
+.pl.r{align-items:flex-end;text-align:right}
+.pl .nm{font:800 18px "Baloo 2",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.heads{display:flex;gap:3px}
+.vs{font:800 26px "Baloo 2",sans-serif;white-space:nowrap}
+.prompt{font:800 clamp(20px,3.4vw,28px)/1.15 "Baloo 2",sans-serif;margin:6px 0 12px;min-height:1.2em}
+.tabs{display:flex;gap:8px;margin-bottom:10px}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{background:var(--line);color:#fff}
+.sheets{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.sheet[hidden]{display:none!important}
+.sheet .lab{display:flex;justify-content:space-between;gap:8px;font-weight:800;margin:0 auto 6px;width:min(100%,calc((100svh - 330px)*.75));min-width:min(100%,240px)}
+.paper{position:relative;aspect-ratio:3/4;width:min(100%,calc((100svh - 330px)*.75));min-width:min(100%,240px);margin:0 auto;background:var(--paper);border:3px solid var(--line);border-radius:16px;box-shadow:6px 6px 0 var(--line);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.paper svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.paper.tap{cursor:crosshair}
+.paper.turn{outline:4px dashed var(--red);outline-offset:6px}
+.paper.fold{animation:fold .8s ease-in-out}
+@keyframes fold{0%{transform:perspective(900px) rotateY(0)}45%{transform:perspective(900px) rotateY(-88deg);filter:brightness(.8)}55%{transform:perspective(900px) rotateY(-88deg)}100%{transform:perspective(900px) rotateY(0)}}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes pop{0%{transform:scale(.1)}100%{transform:scale(1)}}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.actions .btn{min-width:120px}
+.codebig{font:800 44px "Baloo 2",sans-serif;letter-spacing:.18em;background:#fff;color:#1d1b33;border:3px solid var(--line);border-radius:16px;padding:2px 18px;box-shadow:0 4px 0 var(--line)}
+.toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--line);color:#fff;font:800 22px "Baloo 2",sans-serif;padding:8px 22px;border-radius:999px;z-index:9;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
+.toast.hit{background:var(--red)}
+@media(min-width:760px){.sheets.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tabs{display:none}.sheet[hidden]{display:block!important}}
+@media(max-width:820px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}.vs{font-size:20px}.pl .nm{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.paper.fold,.pop{animation:none}}
+</style>
+
+</head>
+<body>
+<style>
+.conn{font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 10px;border:2px solid var(--line);background:#fff;color:#1d1b33}
+.conn.ok{background:#2ecc71;color:#06301a}
+.conn.wait{background:#fff6c9}
+.conn.bad{background:var(--red);color:#fff}
+.share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.share input{max-width:360px;font-size:14px}
+</style>
+<div id="app">
+  <section id="lobby">
+    <h1>Splat Squad</h1>
+    <p class="lead">Hide four stick buddies on your sheet. Take turns splatting blind at the other sheet. First to wipe out the other squad wins.</p>
+    <div class="lgrid">
+      <div class="hero">
+        <svg id="heroArt" viewBox="0 0 640 400" role="img" aria-label="Two sheets of paper with stick figures and red splats"></svg>
+        <ol class="steps">
+          <li><b>1. Hide</b>Tap your sheet to place 4 stick buddies.</li>
+          <li><b>2. Splat</b>On your turn, aim at their blank sheet. The splat smears a little.</li>
+          <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <label for="nm">Your name</label>
+        <input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Akhil">
+        <div style="margin-top:12px"><button id="create" class="btn big red">Create a room</button></div>
+        <form id="joinForm" class="row"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn blue">Join</button></form>
+        <h3>Your games</h3>
+        <div id="myList" class="list"></div>
+        <p class="note">Create a room, then send your partner the link. Both of you keep the page open while you play.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="conn" class="conn wait">Connecting…</span></div>
+    <div id="score" class="score"></div>
+    <p id="prompt" class="prompt"></p>
+    <div id="tabs" class="tabs"><button class="btn ghost" data-v="theirs">Their sheet</button><button class="btn ghost" data-v="mine">My sheet</button></div>
+    <div id="sheets" class="sheets two"></div>
+    <div id="actions" class="actions"></div>
+  </section>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const W=300, H=400, FR=0.06, PREFIX='splatsquad-v1-';
+const other=s=>s==='A'?'B':'A';
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/0.75);
+const clamp=v=>Math.min(.97,Math.max(.03,v));
+
+let me=LS.get('ss-id',null); if(!me){me='p'+Math.random().toString(36).slice(2,10);LS.set('ss-id',me)}
+let room=null, code=null, role=null, peer=null, conn=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
+
+/* ---------- drawing ---------- */
+function blot(x,y,r,seed,cls=''){
+  const R=mulberry(seed+7), n=13, cx=x*W, cy=y*H, rr=r*W, p=[];
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2, k=rr*(.74+R()*.42);p.push([cx+Math.cos(a)*k,cy+Math.sin(a)*k])}
+  const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let s=m(p[n-1],p[0]), d=`M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
+  for(let i=0;i<n;i++){const q=m(p[i],p[(i+1)%n]);d+=`Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
+  let drops='';
+  for(let i=0;i<3;i++){const a=R()*6.28, k=rr*(1.15+R()*.45);drops+=`<circle cx="${(cx+Math.cos(a)*k).toFixed(1)}" cy="${(cy+Math.sin(a)*k).toFixed(1)}" r="${(rr*(.1+R()*.12)).toFixed(1)}"/>`}
+  return `<g class="${cls}" fill="var(--red)" opacity=".88"><path d="${d}"/>${drops}<ellipse cx="${(cx-rr*.3).toFixed(1)}" cy="${(cy-rr*.35).toFixed(1)}" rx="${(rr*.22).toFixed(1)}" ry="${(rr*.12).toFixed(1)}" fill="#fff" opacity=".35"/></g>`;
+}
+function fig(x,y,color,state=''){
+  const dead=state==='dead', c=dead?'#8f8aa6':color;
+  const eyes=dead?`<path d="M-4.5 -15.5l3 3m0 -3l-3 3M1.5 -15.5l3 3m0 -3l-3 3" stroke-width="1.6"/>`:`<circle cx="-2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><circle cx="2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><path d="M-2.6 -10.5q2.6 2 5.2 0" stroke-width="1.5" fill="none"/>`;
+  return `<g transform="translate(${(x*W).toFixed(1)} ${(y*H).toFixed(1)})${dead?' rotate(-16)':''}" stroke="${c}" stroke-linecap="round" stroke-linejoin="round" opacity="${state==='ghost'?.45:1}">
+    <path d="M0 -6V7M-10 0L0 -3L10 0M0 7L-7 18M0 7L7 18" fill="none" stroke-width="3.4"/>
+    <circle cx="0" cy="-13" r="7.5" fill="#fff" stroke-width="3"/>${eyes}</g>`;
+}
+function head(color,dead){
+  return `<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8.5" fill="${dead?'#e7e4ef':'#fff'}" stroke="${dead?'#8f8aa6':color}" stroke-width="2.6"/>${dead?'<path d="M-9 -9L9 9M9 -9L-9 9" stroke="var(--red)" stroke-width="3.4" stroke-linecap="round"/>':`<circle cx="-3" cy="-1" r="1.5" fill="${color}"/><circle cx="3" cy="-1" r="1.5" fill="${color}"/>`}</svg>`;
+}
+function paperBG(){
+  let d='';for(let y=40;y<H;y+=32)d+=`<line x1="14" x2="${W-14}" y1="${y}" y2="${y}"/>`;
+  return `<rect width="${W}" height="${H}" rx="12" fill="#fff"/><g stroke="#e6ecf7" stroke-width="1.4">${d}</g><line x1="34" x2="34" y1="0" y2="${H}" stroke="#ffd0da" stroke-width="1.6"/>`;
+}
+function heroArt(){
+  const a=[[.3,.3],[.68,.22],[.45,.62],[.75,.78]], b=[[.25,.7],[.6,.4],[.35,.25],[.78,.65]];
+  const sheet=(ox,rot,figs,col,blots,dead)=>`<g transform="translate(${ox} 20) rotate(${rot} 150 200) scale(.9)"><rect x="8" y="8" width="${W}" height="${H}" rx="14" fill="#1d1b33"/><rect width="${W}" height="${H}" rx="14" fill="#fff" stroke="#1d1b33" stroke-width="4"/>${paperBG()}${blots.map(([x,y,r,s])=>blot(x,y,r,s)).join('')}${figs.map(([x,y],i)=>fig(x,y,col,dead.includes(i)?'dead':'')).join('')}</g>`;
+  $('#heroArt').innerHTML=`<rect width="640" height="400" fill="var(--panel)"/>
+   <g fill="#1d1b33" opacity=".07">${Array.from({length:40},(_,i)=>`<circle cx="${(i*97)%640}" cy="${(i*53)%400}" r="${3+(i%4)}"/>`).join('')}</g>
+   ${sheet(28,-4,a,'#2563ff',[[.45,.6,.1,3],[.8,.45,.08,9]],[2])}${sheet(338,3,b,'#9b3dff',[[.6,.42,.11,5],[.3,.5,.08,11],[.7,.85,.09,2]],[1])}
+   <g transform="translate(300 300) rotate(-28)"><rect x="-10" y="0" width="20" height="56" rx="4" fill="#1d1b33"/><rect x="-8" y="-26" width="16" height="30" rx="3" fill="var(--red)"/><path d="M-8 -26l16 -12v12z" fill="var(--red)"/></g>`;
+}
+
+/* ---------- game rules (pure) ---------- */
+function derive(r){
+  const seat=r.A?.uid===me?'A':r.B?.uid===me?'B':null, opp=seat?other(seat):'B';
+  const shots=r.shots||[], dead={A:new Set(),B:new Set()};
+  for(const s of shots)for(const i of s.hits||[])dead[other(s.by)].add(i);
+  let status=!r.B?'waiting':!(r.A?.ready&&r.B?.ready)?'placing':'playing', winner=null;
+  if(status==='playing'){if(dead.B.size>=4)winner='A';else if(dead.A.size>=4)winner='B';if(winner)status='over'}
+  const starter=r.round%2?'A':'B', turn=shots.length%2===0?starter:other(starter);
+  const wins={A:0,B:0};(r.history||[]).forEach(w=>{if(w)wins[w]++});if(winner&&!(r.history||[])[r.round-1])wins[winner]++;
+  return {seat,opp,dead,status,winner,turn,wins,shots};
+}
+const seatOf=(r,uid)=>r.A?.uid===uid?'A':r.B?.uid===uid?'B':null;
+const okFigs=f=>Array.isArray(f)&&f.length===4&&f.every(p=>p&&typeof p.x==='number'&&typeof p.y==='number'&&p.x>0&&p.x<1&&p.y>0&&p.y<1);
+// Host only: apply an action from a player and return the new room (or null to ignore)
+function reduce(r,uid,a){
+  r=JSON.parse(JSON.stringify(r));
+  const seat=seatOf(r,uid);
+  const name=String(a.name||'Player').slice(0,16);
+  if(a.type==='join'){
+    if(seat){r[seat].name=name;return r}
+    if(r.B)return null;
+    r.B={uid,name,figs:[],ready:false};return r;
+  }
+  if(!seat)return null;
+  if(a.type==='ready'){if(!okFigs(a.figs)||r[seat].ready)return null;r[seat].figs=a.figs.map(p=>({x:+p.x,y:+p.y}));r[seat].ready=true;r[seat].name=name;return r}
+  if(a.type==='shot'){
+    const st=derive(r);
+    if(st.status!=='playing'||st.turn!==seat)return null;
+    const opp=other(seat), aim={x:clamp(+a.x||.5),y:clamp(+a.y||.5)};
+    const seed=(+a.seed>>>0)||1, R=mulberry(seed), g=()=>(R()+R()+R()+R()-2)*1.7;
+    const x=clamp(aim.x+g()*.035), y=clamp(aim.y+g()*.035*.75), rad=+(.1+R()*.05).toFixed(4);
+    const figs=r[opp].figs, alive=figs.map((f,i)=>i).filter(i=>!st.dead[opp].has(i));
+    const hits=alive.filter(i=>dist(figs[i],{x,y})<rad+FR);
+    const close=!hits.length&&alive.some(i=>dist(figs[i],{x,y})<rad+FR+.07);
+    r.shots.push({by:seat,x:+x.toFixed(4),y:+y.toFixed(4),r:rad,seed,hits,close});return r;
+  }
+  if(a.type==='rematch'){
+    const st=derive(r);if(st.status!=='over')return null;
+    r.history=r.history||[];r.history[r.round-1]=st.winner;r.round++;r.shots=[];
+    for(const s of ['A','B'])r[s]={...r[s],figs:[],ready:false};return r;
+  }
+  return null;
+}
+// What the guest is allowed to see: the host's hidden buddies stay hidden until hit or game over
+function redactFor(r,uid){
+  const c=JSON.parse(JSON.stringify(r)), st=derive(c), s=seatOf(c,uid);
+  if(!s||st.status==='over')return c;
+  const o=other(s);
+  if(c[o])c[o].figs=(c[o].figs||[]).map((f,i)=>st.dead[o].has(i)?f:null);
+  return c;
+}
+
+/* ---------- networking ---------- */
+function setConn(t,cls){const el=$('#conn');el.textContent=t;el.className='conn '+cls}
+function saveGame(){
+  const g=LS.get('ss-games',[]).filter(x=>x.code!==code);
+  g.unshift({code,role,updated:Date.now(),vs:room?(room[other(derive(room).seat||'A')]?.name||''):'',round:room?.round||1,room:role==='host'?room:null});
+  LS.set('ss-games',g.slice(0,6));
+}
+function act(a){ // a player action from this device
+  a.name=myName();
+  if(role==='host'){const n=reduce(room,me,a);if(n)setRoom(n,true)}
+  else if(conn?.open)conn.send(a);
+  else toast('Not connected yet');
+}
+function broadcast(){if(role==='host'&&conn?.open&&room?.B)conn.send({type:'state',room:redactFor(room,room.B.uid)})}
+function stopNet(){gen++;clearTimeout(retry);try{conn?.close()}catch{}try{peer?.destroy()}catch{}peer=null;conn=null}
+function startHost(c,saved){
+  stopNet();const my=gen;
+  code=c;role='host';
+  room=saved||{code:c,A:{uid:me,name:myName(),figs:[],ready:false},B:null,round:1,shots:[],history:[]};
+  room.A.name=room.A.uid===me?myName():room.A.name;
+  setRoom(room,false);
+  setConn('Starting room…','wait');
+  if(!window.Peer){setConn('Offline: could not load the connection library','bad');return}
+  peer=new Peer(PREFIX+c);
+  peer.on('open',()=>{if(my!==gen)return;setConn(room.B?'Waiting for '+room.B.name+' to reconnect':'Waiting for partner','wait')});
+  peer.on('connection',cn=>{
+    if(my!==gen)return;
+    cn.on('data',a=>{
+      if(!a||typeof a!=='object'||typeof a.uid!=='string')return;
+      if(room.B&&room.B.uid!==a.uid&&a.type!=='join')return;
+      if(a.type==='join'){
+        if(room.B&&room.B.uid!==a.uid){cn.send({type:'full'});setTimeout(()=>cn.close(),300);return}
+        if(conn&&conn!==cn)try{conn.close()}catch{}
+        conn=cn;setConn('Connected','ok');
+      }
+      if(cn!==conn)return;
+      const n=reduce(room,a.uid,a);if(n)setRoom(n,true);else broadcast();
+    });
+    cn.on('close',()=>{if(cn===conn&&my===gen){conn=null;setConn('Partner offline','bad')}});
+  });
+  peer.on('disconnected',()=>{if(my===gen)try{peer.reconnect()}catch{}});
+  peer.on('error',e=>{
+    if(my!==gen)return;
+    if(e.type==='unavailable-id'){setConn('Reopening room…','wait');retry=setTimeout(()=>startHost(c,room),4000)}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setConn('Connection trouble, retrying…','bad');retry=setTimeout(()=>startHost(c,room),5000)}
+  });
+}
+function startGuest(c){
+  stopNet();const my=gen;
+  code=c;role='guest';room=null;lastLen=-1;
+  $('#prompt').textContent='Connecting to room '+c+'…';$('#sheets').innerHTML='';$('#actions').innerHTML='';$('#score').innerHTML='';
+  render();setConn('Connecting…','wait');
+  if(!window.Peer){setConn('Offline: could not load the connection library','bad');return}
+  peer=new Peer();
+  const dial=()=>{
+    if(my!==gen)return;
+    const cn=peer.connect(PREFIX+c,{reliable:true});
+    const t=setTimeout(()=>{if(!cn.open&&my===gen){setConn('Room not answering, retrying…','bad');try{cn.close()}catch{};retry=setTimeout(dial,3000)}},9000);
+    cn.on('open',()=>{clearTimeout(t);if(my!==gen)return;conn=cn;setConn('Connected','ok');cn.send({type:'join',uid:me,name:myName()})});
+    cn.on('data',m=>{if(my!==gen||!m)return;if(m.type==='full'){toast('That room is full');leave();return}if(m.type==='state'&&m.room)setRoom(m.room,false)});
+    cn.on('close',()=>{clearTimeout(t);if(my!==gen)return;conn=null;setConn('Reconnecting…','bad');retry=setTimeout(dial,3000)});
+  };
+  peer.on('open',dial);
+  peer.on('disconnected',()=>{if(my===gen)try{peer.reconnect()}catch{}});
+  peer.on('error',e=>{
+    if(my!==gen)return;
+    if(e.type==='peer-unavailable'){setConn('Room '+c+' is not open right now. Retrying…','bad');clearTimeout(retry);retry=setTimeout(dial,4000)}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){setConn('Connection trouble, retrying…','bad');retry=setTimeout(()=>startGuest(c),5000)}
+  });
+}
+
+/* ---------- room state ---------- */
+function setRoom(r,fromHostAction){
+  const prev=room;room=r;
+  if(prev&&prev.round!==room.round){draft=[];aim=null}
+  const d=derive(room);
+  if((!prev||prev.round!==room.round)&&d.seat&&!room[d.seat]?.ready)draft=(room[d.seat]?.figs||[]).filter(Boolean);
+  const n=(room.shots||[]).length;
+  if(lastLen>=0&&n===lastLen+1)startAnim(n-1);
+  lastLen=n;
+  if(role==='host')broadcast();
+  saveGame();render();
+}
+
+/* ---------- render ---------- */
+const nameOf=s=>(room?.[s]?.name)||(s==='A'?'Player 1':'Player 2');
+function render(){
+  $('#lobby').hidden=!!code; $('#game').hidden=!code;
+  if(!code)return renderLobby();
+  $('#codeChip').textContent='Room '+code;
+  if(!room)return;
+  const d=derive(room);
+  if(!d.seat){$('#prompt').textContent='This room already has two players.';return}
+  const mineReady=room[d.seat]?.ready;
+  const key=d.status+'|'+(d.status==='playing'?d.turn:'')+'|'+room.round;
+  if(key!==lastKey&&!anim){lastKey=key;view=(d.status==='playing'&&d.turn===d.seat)||d.status==='over'?'theirs':'mine'}
+  $('#roundChip').textContent='Round '+room.round;
+  const side=(s,r)=>{const dd=d.dead[s];return `<div class="pl${r?' r':''}"><span class="nm" style="color:${s===d.seat?'var(--me)':'var(--them)'}">${esc(s===d.seat?nameOf(s)+' (you)':(room[s]?nameOf(s):'Waiting…'))}</span><div class="heads">${[0,1,2,3].map(i=>head(s===d.seat?'#2563ff':'#9b3dff',dd.has(i))).join('')}</div></div>`};
+  $('#score').innerHTML=side(d.seat,0)+`<div class="vs">${d.wins[d.seat]} – ${d.wins[d.opp]}</div>`+side(d.opp,1);
+  const oppN=esc(nameOf(d.opp)), link=location.origin+location.pathname+'#'+code;
+  const shareBox=`<div class="share"><input id="shareLink" readonly value="${esc(link)}" aria-label="Invite link"><button class="btn blue" data-a="copy">Copy invite link</button></div>`;
+  let prompt='', acts='';
+  if(d.status==='waiting'&&mineReady){prompt='Squad hidden. Send your partner the invite link.';acts=shareBox}
+  else if((d.status==='waiting'||d.status==='placing')&&!mineReady){
+    prompt=`Tap your sheet to hide your squad (${draft.length}/4)`;
+    acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button><button class="btn red" data-a="ready"${draft.length===4?'':' disabled'}>Ready</button>`+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
+  }
+  else if(d.status==='placing'){prompt=`Waiting for ${oppN} to hide their squad…`}
+  else if(d.status==='playing'){prompt=anim?'Splat!':d.turn===d.seat?(aim?'Happy with your aim? Hit Splat!':'Your turn: tap their sheet to aim'):`${oppN} is aiming at you…`;
+    if(d.turn===d.seat)acts=`<button class="btn red big" style="max-width:320px" data-a="fire"${aim&&!anim&&!busy?'':' disabled'}>Splat!</button>`}
+  else if(d.status==='over'){prompt=d.winner===d.seat?`You wiped out ${oppN}'s squad!`:`${oppN} wins this round. Loser!`;acts=`<button class="btn red big" style="max-width:320px" data-a="rematch">Rematch</button>`}
+  $('#prompt').innerHTML=prompt;
+  $('#actions').innerHTML=acts;
+  $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  const showTheirs=d.status==='playing'||d.status==='over';
+  $('#tabs').hidden=!showTheirs;
+  $('#sheets').className='sheets'+(showTheirs?' two':'');
+  $('#sheets').innerHTML=(showTheirs?sheet('theirs',d):'')+sheet('mine',d);
+}
+function sheet(sideName,d){
+  const owner=sideName==='mine'?d.seat:d.opp, placing=sideName==='mine'&&!room[d.seat]?.ready;
+  const figs=placing?draft:(room[owner]?.figs||[]);
+  const reveal=sideName==='mine'||d.status==='over';
+  const col=owner===d.seat?'#2563ff':'#9b3dff';
+  let g=paperBG();
+  d.shots.forEach((s,i)=>{if(s.by===owner)return;if(anim&&anim.idx===i&&anim.phase==='fold')return;g+=blot(s.x,s.y,s.r,s.seed,anim&&anim.idx===i?'pop':'')});
+  figs.forEach((f,i)=>{if(!f)return;const dead=d.dead[owner].has(i);if(!reveal&&!dead)return;g+=fig(f.x,f.y,col,dead?'dead':(sideName==='theirs'&&d.status==='over'?'ghost':''))});
+  const myTurn=sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat&&!anim;
+  if(myTurn&&aim)g+=`<g transform="translate(${aim.x*W} ${aim.y*H})" fill="none" stroke="var(--red)" stroke-width="3"><circle r="26" stroke-dasharray="6 5"/><path d="M-28 0h14M14 0h14M0 -28v14M0 14v14"/><circle r="3" fill="var(--red)"/></g>`;
+  if(sideName==='theirs'&&d.status!=='over'&&!d.shots.some(s=>s.by===d.seat))g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="20" fill="#b9b4da">Squad hidden somewhere</text>`;
+  const hidden=view!==sideName&&(d.status==='playing'||d.status==='over');
+  const lab=sideName==='mine'?'My sheet':esc(nameOf(d.opp))+"'s sheet";
+  const doFold=anim&&anim.side===sideName&&anim.phase==='fold'&&!anim.drawn;if(doFold)anim.drawn=true;
+  const cls=['paper',(placing||myTurn)?'tap':'',myTurn?'turn':'',doFold?'fold':''].join(' ');
+  return `<div class="sheet" data-side="${sideName}"${hidden?' hidden':''}><div class="lab"><span>${lab}</span><span style="color:var(--muted)">${4-d.dead[owner].size} left</span></div><div class="${cls}"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></div>`;
+}
+function ago(t){const m=Math.round((Date.now()-(t||0))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
+function renderLobby(){
+  const g=LS.get('ss-games',[]);
+  $('#myList').innerHTML=g.length?g.map(x=>`<div class="item"><div class="t"><b>${x.vs?'vs '+esc(x.vs):'Room '+esc(x.code)}</b><small>${esc(x.code)} · ${x.role==='host'?'your room':'joined'} · round ${+x.round||1} · ${ago(x.updated)}</small></div><button class="btn" data-open="${esc(x.code)}">Open</button></div>`).join(''):'<p class="empty">No games yet.</p>';
+}
+
+/* ---------- actions ---------- */
+function toast(t,hit){const el=$('#toast');el.textContent=t;el.className='toast'+(hit?' hit':'');el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1600)}
+function sound(hit){try{ac=ac||new AudioContext();const n=ac.sampleRate*.28|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=hit?1800:650;const gn=ac.createGain();gn.gain.value=.7;s.connect(f).connect(gn).connect(ac.destination);s.start()}catch{}}
+const myName=()=>($('#nm').value.trim()||'Player').slice(0,16);
+function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s}
+function resetView(){lastLen=-1;anim=null;aim=null;draft=[];lastKey=''}
+function createRoom(){resetView();const c=genCode();history.replaceState(null,'','#'+c);startHost(c,null)}
+function openGame(c){
+  c=(c||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5)return toast('Codes are 5 letters');
+  resetView();history.replaceState(null,'','#'+c);
+  const saved=LS.get('ss-games',[]).find(x=>x.code===c);
+  if(saved?.role==='host')startHost(c,saved.room);else startGuest(c);
+}
+function leave(){stopNet();code=null;room=null;role=null;history.replaceState(null,'',location.pathname);render()}
+function startAnim(idx){
+  const d=derive(room), s=room.shots[idx], sideName=s.by===d.seat?'theirs':'mine';
+  anim={idx,side:sideName,phase:'fold'};view=sideName;
+  setTimeout(()=>{
+    if(!anim)return;
+    anim.phase='pop';sound(s.hits?.length);render();
+    const mineShot=s.by===d.seat;
+    if(s.hits?.length){toast(mineShot?(s.hits.length>1?'Double hit!':'Hit!'):'Ouch! You lost one',true);try{navigator.vibrate?.(120)}catch{}}
+    else toast(mineShot?(s.close?'So close!':'Miss'):(s.close?'Phew, that was close':'They missed'));
+    setTimeout(()=>{anim=null;lastKey='';render()},1300);
+  },800);
+}
+function randomFigs(){const out=[];let tries=0;while(out.length<4&&tries++<500){const p={x:.1+Math.random()*.8,y:.1+Math.random()*.82};if(out.every(q=>dist(p,q)>.2))out.push(p)}return out.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)}))}
+function tapSheet(sideName,p){
+  if(!room||anim)return;const d=derive(room);
+  if(sideName==='mine'&&!room[d.seat]?.ready){
+    const i=draft.findIndex(f=>dist(f,p)<.07);
+    if(i>=0)draft.splice(i,1);
+    else if(draft.length<4){if(p.x<.07||p.x>.93||p.y<.07||p.y>.93)return toast('Too close to the edge');if(draft.some(f=>dist(f,p)<.12))return toast('Too close to another buddy');draft.push({x:+p.x.toFixed(4),y:+p.y.toFixed(4)})}
+    render();
+  } else if(sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat){aim={x:clamp(p.x),y:clamp(p.y)};render()}
+}
+
+/* ---------- events ---------- */
+$('#nm').addEventListener('input',()=>LS.set('ss-name',$('#nm').value));
+$('#create').addEventListener('click',createRoom);
+$('#joinForm').addEventListener('submit',e=>{e.preventDefault();openGame($('#codeIn').value)});
+$('#lobby').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openGame(o.dataset.open)});
+$('#back').addEventListener('click',leave);
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}});
+$('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
+$('#actions').addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+  if(a==='shuffle'){draft=randomFigs();render()}
+  if(a==='clear'){draft=[];render()}
+  if(a==='ready')act({type:'ready',uid:me,figs:draft});
+  if(a==='fire'&&aim){const x=aim.x,y=aim.y;aim=null;act({type:'shot',uid:me,x,y,seed:(Math.random()*4e9)>>>0});render()}
+  if(a==='rematch')act({type:'rematch',uid:me});
+  if(a==='copy'){const v=$('#shareLink').value;try{await navigator.clipboard.writeText(v);toast('Link copied')}catch{$('#shareLink').select();toast('Select and copy the link')}}
+});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(h&&h!==code)openGame(h)});
+
+/* ---------- boot ---------- */
+heroArt();
+$('#nm').value=LS.get('ss-name','');
+render();
+const h=location.hash.slice(1).toUpperCase();
+if(/^[A-Z]{5}$/.test(h)){if($('#nm').value.trim())openGame(h);else{$('#codeIn').value=h;$('#nm').focus();toast('Enter your name, then tap Join')}}
+}
+</script>
+
+</body>
+</html>
