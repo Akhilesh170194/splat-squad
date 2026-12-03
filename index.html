@@ -98,6 +98,32 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .stepper .lbl{font-weight:800}
 .btn.armed{background:var(--red);color:#fff;border-color:var(--line)}
 .item .x{min-height:40px;padding:6px 12px;box-shadow:none;border-width:2px}
+.house{max-width:720px;margin:18px auto 0;background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:14px 16px;box-shadow:0 4px 0 var(--line)}
+.house h3{margin:0 0 8px}
+.house .rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.house .lbl{font-weight:800;margin-right:4px}
+.house .hint{font-size:14px;color:var(--muted);margin:2px 0 0}
+.tg{font:800 15px Nunito,sans-serif;border:2px solid var(--line);background:#fff;color:#1d1b33;border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
+.tg[aria-pressed=true]{background:var(--line);color:#fff}
+.tg[disabled]{opacity:.5;cursor:default}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid #fff;outline:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{outline:4px solid var(--line);transform:scale(1.1)}
+.dlist{display:grid;gap:6px;margin:6px 0}
+.dlist div{display:flex;gap:8px;align-items:center;background:#fff;color:#1d1b33;border:2px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px}
+.dlist span{flex:1}
+.dlist button{min-height:34px;padding:2px 10px;box-shadow:none;border-width:2px}
+#dareForm input{text-transform:none;letter-spacing:0}
+.powers{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 10px}
+.reacts{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
+.reacts button{font-size:24px;line-height:1;background:#fff;border:2px solid var(--line);border-radius:999px;width:46px;height:46px;cursor:pointer}
+.reacts button:active{transform:scale(.9)}
+.pop{position:fixed;left:50%;top:38%;font-size:72px;transform:translate(-50%,-50%);pointer-events:none;z-index:10;animation:rise 1.6s ease-out forwards}
+.pop small{display:block;font:800 16px Nunito,sans-serif;text-align:center;background:var(--line);color:#fff;border-radius:999px;padding:2px 10px}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+.dare{max-width:520px;margin:0 auto 14px;background:#fff;color:#1d1b33;border:3px solid var(--line);border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 var(--line);transform:rotate(-1.2deg)}
+.dare b{font:800 14px Nunito,sans-serif;color:var(--red);display:block}
+.dare p{font:800 22px/1.2 "Baloo 2",sans-serif;margin:4px 0 0}
+.chip.warn{background:var(--red);color:#fff}
 .stepper .btn{min-width:46px;padding:6px 0;font-size:22px;line-height:1}
 .stepper output{font:800 26px "Baloo 2",sans-serif;min-width:1.4em;text-align:center}
 </style>
@@ -111,13 +137,14 @@ label{font-weight:800;display:block;margin-bottom:6px}
         <ol class="steps">
           <li><b>1. Hide</b>Tap your sheet to place your stick buddies.</li>
           <li><b>2. Splat</b>On your turn, tap their blank sheet. The splat smears a little.</li>
-          <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out.</li>
+          <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out. Loser gets a dare!</li>
         </ol>
       </div>
       <div class="panel">
         <label for="nm">Your name</label>
         <input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Akhil">
         <div class="stepper" style="margin-top:14px"><span class="lbl">Buddies each</span><button type="button" class="btn" data-n="-1" aria-label="Fewer buddies">−</button><output id="nOut">4</output><button type="button" class="btn" data-n="1" aria-label="More buddies">+</button></div>
+        <p class="note" style="margin:8px 0 0">Power-ups, helmets, timers and dares can be set inside the room.</p>
         <div style="margin-top:12px"><button id="create" class="btn big red">Create a room</button></div>
         <form id="joinForm" class="row"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn blue">Join</button></form>
         <h3>Your games</h3>
@@ -128,12 +155,16 @@ label{font-weight:800;display:block;margin-bottom:6px}
   </section>
 
   <section id="game" hidden>
-    <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="conn" class="conn wait">Connecting…</span><button id="cancelRoom" class="btn ghost" style="margin-left:auto">Cancel room</button></div>
+    <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="timerChip" class="chip" hidden></span><span id="conn" class="conn wait">Connecting…</span><button id="cancelRoom" class="btn ghost" style="margin-left:auto">Cancel room</button></div>
     <div id="score" class="score"></div>
     <p id="prompt" class="prompt"></p>
+    <div id="dare"></div>
+    <div id="powers" class="powers"></div>
     <div id="tabs" class="tabs"><button class="btn ghost" data-v="theirs">Their sheet</button><button class="btn ghost" data-v="mine">My sheet</button></div>
     <div id="sheets" class="sheets two"></div>
     <div id="actions" class="actions"></div>
+    <div id="reacts" class="reacts" hidden></div>
+    <div id="house"></div>
   </section>
   <div id="toast" class="toast" hidden></div>
 </div>
@@ -146,6 +177,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const W=300, H=400, FR=0.035, FIG=0.7, MINN=1, MAXN=8;
 const sizeOf=r=>Math.min(MAXN,Math.max(MINN,(r&&+r.size)||4));
+const COLORS={lipstick:'#ff2e56',ketchup:'#c81d11',ink:'#2457d6',grape:'#8b3dff',slime:'#22a447',mango:'#f29a00'};
+const colorOf=c=>COLORS[c]||COLORS.lipstick;
+const DEF_RULES={powers:true,shield:false,move:false,timer:0};
+const rulesOf=r=>({...DEF_RULES,...(r?.rules||{})});
+const REACTS=['😂','😤','😘','😱','👏'];
+const DARES=['Make chai or coffee for the winner','Send the winner a voice note singing any song','Give the winner a 2-minute shoulder massage','The winner picks the next movie or show','Say three things you love about the winner','Do your best impression of the winner','Dance for 30 seconds with no music','The winner sets your phone wallpaper for a day','Plan the next date night','Talk only in film dialogues for 5 minutes','Send the winner a selfie with your funniest face','Write a 4-line shayari for the winner','Do the dishes tonight','The winner gets one yes to any small request','Order the winner a favourite snack','Answer to a silly nickname of the winner\'s choice all day','Give a 1-minute speech on why the winner is the best','Tell the winner your most embarrassing story'];
 let pickN=Math.min(MAXN,Math.max(MINN,+LS.get('ss-n',4)||4));
 const other=s=>s==='A'?'B':'A';
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -153,10 +190,10 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/0.75);
 const clamp=v=>Math.min(.97,Math.max(.03,v));
 
 let me=LS.get('ss-id',null); if(!me){me='p'+Math.random().toString(36).slice(2,10);LS.set('ss-id',me)}
-let nextN=null, room=null, code=null, role=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
+let nextN=null, room=null, code=null, role=null, lastLen=-1, anim=null, armed={big:false,double:false}, moveSel=null, moving=false, draftShield=0, dareDraft='', lastReact=0, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
 
 /* ---------- drawing ---------- */
-function blot(x,y,r,seed,cls=''){
+function blot(x,y,r,seed,cls='',fill='var(--red)'){
   const R=mulberry(seed+7), n=13, cx=x*W, cy=y*H, rr=r*W, p=[];
   for(let i=0;i<n;i++){const a=i/n*Math.PI*2, k=rr*(.74+R()*.42);p.push([cx+Math.cos(a)*k,cy+Math.sin(a)*k])}
   const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -164,14 +201,15 @@ function blot(x,y,r,seed,cls=''){
   for(let i=0;i<n;i++){const q=m(p[i],p[(i+1)%n]);d+=`Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
   let drops='';
   for(let i=0;i<3;i++){const a=R()*6.28, k=rr*(1.1+R()*.3);drops+=`<circle cx="${(cx+Math.cos(a)*k).toFixed(1)}" cy="${(cy+Math.sin(a)*k).toFixed(1)}" r="${(rr*(.06+R()*.07)).toFixed(1)}"/>`}
-  return `<g class="${cls}" fill="var(--red)" opacity=".88"><path d="${d}"/>${drops}<ellipse cx="${(cx-rr*.3).toFixed(1)}" cy="${(cy-rr*.35).toFixed(1)}" rx="${(rr*.22).toFixed(1)}" ry="${(rr*.12).toFixed(1)}" fill="#fff" opacity=".35"/></g>`;
+  return `<g class="${cls}" fill="${fill}" opacity=".88"><path d="${d}"/>${drops}<ellipse cx="${(cx-rr*.3).toFixed(1)}" cy="${(cy-rr*.35).toFixed(1)}" rx="${(rr*.22).toFixed(1)}" ry="${(rr*.12).toFixed(1)}" fill="#fff" opacity=".35"/></g>`;
 }
-function fig(x,y,color,state=''){
+function fig(x,y,color,state='',helmet=''){ // helmet: '', 'on', 'cracked'
   const dead=state==='dead', c=dead?'#8f8aa6':color;
+  const hel=helmet?`<path d="M-9.5 -13a9.5 9.5 0 0 1 19 0z" fill="#ffb400" stroke="#1d1b33" stroke-width="2"/>${helmet==='cracked'?'<path d="M-2 -22l2 4-3 3 3 3" fill="none" stroke="#1d1b33" stroke-width="1.8"/>':''}`:'';
   const eyes=dead?`<path d="M-4.5 -15.5l3 3m0 -3l-3 3M1.5 -15.5l3 3m0 -3l-3 3" stroke-width="1.6"/>`:`<circle cx="-2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><circle cx="2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><path d="M-2.6 -10.5q2.6 2 5.2 0" stroke-width="1.5" fill="none"/>`;
   return `<g transform="translate(${(x*W).toFixed(1)} ${(y*H).toFixed(1)}) scale(${FIG})${dead?' rotate(-16)':''}" stroke="${c}" stroke-linecap="round" stroke-linejoin="round" opacity="${state==='ghost'?.45:1}">
     <path d="M0 -6V7M-10 0L0 -3L10 0M0 7L-7 18M0 7L7 18" fill="none" stroke-width="3.4"/>
-    <circle cx="0" cy="-13" r="7.5" fill="#fff" stroke-width="3"/>${eyes}</g>`;
+    <circle cx="0" cy="-13" r="7.5" fill="#fff" stroke-width="3"/>${eyes}${hel}</g>`;
 }
 function head(color,dead){
   return `<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle r="8.5" fill="${dead?'#e7e4ef':'#fff'}" stroke="${dead?'#8f8aa6':color}" stroke-width="2.6"/>${dead?'<path d="M-9 -9L9 9M9 -9L-9 9" stroke="var(--red)" stroke-width="3.4" stroke-linecap="round"/>':`<circle cx="-3" cy="-1" r="1.5" fill="${color}"/><circle cx="3" cy="-1" r="1.5" fill="${color}"/>`}</svg>`;
@@ -191,84 +229,142 @@ function heroArt(){
 
 /* ---------- secret squads ----------
    Each phone keeps its own squad. At "Ready" it only shares a fingerprint (hash) of
-   squad + random salt. When a splat lands on you, YOUR phone works out the hits and
-   reports them. At the end both squads are revealed and checked against the fingerprints
-   and every reported result, so nobody can peek or fib. */
+   squad + helmet + random salt. When a splat (or radar) targets you, YOUR phone works out
+   the answer and reports it. Moving a buddy shares a new fingerprint. At the end every
+   version of both squads is revealed and checked against the fingerprints and every
+   reported answer, so nobody can peek or fib. */
 function cyrb(str,seed){let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
-const fingerprint=(figs,salt)=>{const t=JSON.stringify(figs.map(f=>[f.x,f.y]))+'|'+salt;return cyrb(t,1)+cyrb(t,2)+cyrb(t,3)};
+const fingerprint=v=>{const t=JSON.stringify(v.figs.map(f=>[f.x,f.y]))+'|'+v.shield+'|'+v.salt;return cyrb(t,1)+cyrb(t,2)+cyrb(t,3)};
 function newSalt(){const a=new Uint32Array(4);try{crypto.getRandomValues(a)}catch{for(let i=0;i<4;i++)a[i]=Math.random()*4e9}return Array.from(a,x=>x.toString(16)).join('')}
-const sqKey=()=>'ss-sq-'+code+'-'+(room?.round||1);
-const mySquad=()=>LS.get(sqKey(),null);
+const sqKey=()=>'ss-sq2-'+code+'-'+(room?.round||1);
+const mySquad=()=>{const q=LS.get(sqKey(),null);return q&&Array.isArray(q.versions)&&q.versions.length?q:null};
+const curVer=q=>q.versions[q.versions.length-1];
 // The splat landing spot depends only on aim + seed, so both phones agree on it
-function landing(ax,ay,seed){const R=mulberry(seed),g=()=>(R()+R()+R()+R()-2)*1.7;const x=clamp(ax+g()*.035),y=clamp(ay+g()*.035*.75),r=+(.08+R()*.04).toFixed(4);return {x:+x.toFixed(4),y:+y.toFixed(4),r}}
-function judge(figs,deadSet,s){const alive=figs.map((f,i)=>i).filter(i=>!deadSet.has(i));const hits=alive.filter(i=>dist(figs[i],s)<s.r+FR);return {hits,close:!hits.length&&alive.some(i=>dist(figs[i],s)<s.r+FR+.07)}}
+function landing(ax,ay,seed,big){const R=mulberry(seed),g=()=>(R()+R()+R()+R()-2)*1.7;const x=clamp(ax+g()*.035),y=clamp(ay+g()*.035*.75);let r=.08+R()*.04;if(big)r*=1.6;return {x:+x.toFixed(4),y:+y.toFixed(4),r:+r.toFixed(4)}}
+// What a splat does to a squad version: knocked-out buddies, cracked helmets, near miss
+function judge(v,dead,cracked,shieldOn,s){
+  const alive=v.figs.map((f,i)=>i).filter(i=>!dead.has(i));
+  const touched=alive.filter(i=>dist(v.figs[i],s)<s.r+FR), hits=[], cracks=[];
+  for(const i of touched){if(shieldOn&&i===v.shield&&!cracked.has(i))cracks.push(i);else hits.push(i)}
+  return {hits,cracks,close:!touched.length&&alive.some(i=>dist(v.figs[i],s)<s.r+FR+.07)};
+}
+function radarCount(v,dead){let left=0,right=0;v.figs.forEach((f,i)=>{if(!dead.has(i)){if(f.x<.5)left++;else right++}});return {left,right}}
 
 /* ---------- game rules (pure) ---------- */
 function derive(r){
   const seat=r.A?.uid===me?'A':r.B?.uid===me?'B':null, opp=seat?other(seat):'B';
-  const shots=r.shots||[], dead={A:new Set(),B:new Set()}, deadPos={A:{},B:{}};
-  for(const s of shots){if(s.pending)continue;const t=other(s.by);for(const i of s.hits||[])dead[t].add(i);for(const p of s.pos||[])deadPos[t][p.i]=p}
+  const shots=r.shots||[], radars=r.radars||[], N=sizeOf(r), rules=rulesOf(r);
+  const dead={A:new Set(),B:new Set()}, cracked={A:new Set(),B:new Set()}, deadPos={A:{},B:{}}, crackPos={A:{},B:{}};
+  for(const s of shots){if(s.pending)continue;const t=other(s.by);
+    for(const i of s.hits||[])dead[t].add(i);for(const i of s.cracks||[])cracked[t].add(i);
+    for(const p of s.pos||[])deadPos[t][p.i]=p;for(const p of s.cpos||[])crackPos[t][p.i]=p}
   let status=!r.B?'waiting':!(r.A?.ready&&r.B?.ready)?'placing':'playing', winner=null;
-  const N=sizeOf(r);
   if(status==='playing'){if(dead.B.size>=N)winner='A';else if(dead.A.size>=N)winner='B';if(winner)status='over'}
-  const starter=r.round%2?'A':'B', turn=shots.length%2===0?starter:other(starter);
-  const pending=shots.length&&shots[shots.length-1].pending?shots.length-1:-1;
+  const starter=r.round%2?'A':'B', last=shots[shots.length-1];
+  const turn=!last?starter:last.extra?last.by:other(last.by);
+  const pending=last&&last.pending?shots.length-1:-1;
+  const radarPending=radars.findIndex(x=>x.pending);
+  const used={A:{},B:{}};
+  for(const s of shots){if(s.big)used[s.by].big=true;if(s.extra)used[s.by].double=true}
+  for(const x of radars)used[x.by].radar=true;
+  for(const m of r.moves||[])used[m.by].move=true;
   const wins={A:0,B:0};(r.history||[]).forEach(w=>{if(w)wins[w]++});if(winner&&!(r.history||[])[r.round-1])wins[winner]++;
-  return {seat,opp,dead,deadPos,status,winner,turn,wins,shots,pending,N};
+  return {seat,opp,dead,cracked,deadPos,crackPos,status,winner,turn,wins,shots,radars,pending,radarPending,N,rules,used};
+}
+// The dare for this round's loser, picked the same way on both phones
+function dareFor(r,d){
+  if(d.status!=='over')return null;
+  const list=[...DARES,...(r.dares||[])], last=d.shots[d.shots.length-1];
+  return list[((last?.seed||7)>>>0)%list.length];
 }
 // After the reveal: true = everything they reported matches their squad, false = it doesn't, null = not revealed yet
 function fairCheck(r,s){
-  const rv=r[s]?.reveal;if(!rv)return null;
-  if(!okFigs(rv.figs,sizeOf(r))||fingerprint(rv.figs,rv.salt)!==r[s].commit)return false;
-  const dead=new Set();
-  for(const sh of r.shots||[]){if(sh.by===s||sh.pending)continue;const j=judge(rv.figs,dead,sh);if(j.hits.join()!==(sh.hits||[]).join())return false;j.hits.forEach(i=>dead.add(i))}
+  const rv=r[s]?.reveal, commits=r[s]?.commits||[], N=sizeOf(r), rules=rulesOf(r);
+  if(!rv)return null;
+  const vs=rv.versions;
+  if(!Array.isArray(vs)||vs.length!==commits.length||!vs.length)return false;
+  for(let k=0;k<vs.length;k++){const v=vs[k];if(!okFigs(v.figs,N)||!Number.isInteger(v.shield)||fingerprint(v)!==commits[k])return false}
+  const dead=new Set(),cracked=new Set();
+  for(let k=1;k<vs.length;k++){const ch=vs[k].figs.map((f,i)=>i).filter(i=>vs[k].figs[i].x!==vs[k-1].figs[i].x||vs[k].figs[i].y!==vs[k-1].figs[i].y);if(ch.length>1||vs[k].shield!==vs[k-1].shield)return false}
+  const events=[...(r.shots||[]).map((x,i)=>({k:'s',x,at:i})),...(r.radars||[]).map(x=>({k:'r',x,at:x.at-.5}))].sort((a,b)=>a.at-b.at);
+  for(const e of events){
+    const x=e.x;if(x.by===s||x.pending)continue;const v=vs[x.ver];if(!v)return false;
+    if(e.k==='r'){const c=radarCount(v,dead);if(c.left!==x.left||c.right!==x.right)return false;continue}
+    const j=judge(v,dead,cracked,rules.shield,x);
+    if(j.hits.join()!==(x.hits||[]).join()||j.cracks.join()!==(x.cracks||[]).join())return false;
+    j.hits.forEach(i=>dead.add(i));j.cracks.forEach(i=>cracked.add(i));
+  }
   return true;
 }
 const seatOf=(r,uid)=>r.A?.uid===uid?'A':r.B?.uid===uid?'B':null;
 const okFigs=(f,n)=>Array.isArray(f)&&f.length===n&&f.every(p=>p&&typeof p.x==='number'&&typeof p.y==='number'&&p.x>0&&p.x<1&&p.y>0&&p.y<1);
+const okHash=h=>typeof h==='string'&&/^[0-9a-f]{48}$/.test(h);
+const idxList=(a,n)=>Array.isArray(a)?[...new Set(a.filter(i=>Number.isInteger(i)&&i>=0&&i<n))].sort():[];
+const fresh=p=>({...p,ready:false,commits:[],reveal:null});
 // Host only: apply an action from a player and return the new room (or null to ignore)
 function reduce(r,uid,a){
   r=JSON.parse(JSON.stringify(r));
   const seat=seatOf(r,uid);
-  const name=String(a.name||'Player').slice(0,16);
+  const name=String(a.name||'Player').slice(0,16), color=COLORS[a.color]?a.color:null;
   if(a.type==='join'){
-    if(seat){r[seat].name=name;return r}
+    if(seat){r[seat].name=name;if(color)r[seat].color=color;return r}
     if(r.B)return null;
-    r.B={uid,name,ready:false,commit:null,reveal:null};return r;
+    r.B=fresh({uid,name,color:color||'grape'});return r;
   }
   if(!seat)return null;
-  const st=derive(r);
-  if(a.type==='ready'){if(r[seat].ready||typeof a.commit!=='string'||a.commit.length!==48)return null;r[seat].ready=true;r[seat].commit=a.commit;r[seat].name=name;return r}
+  const st=derive(r), setup=(st.status==='waiting'||st.status==='placing')&&!r.A?.ready&&!r.B?.ready;
+  if(a.type==='color'){if(!color)return null;r[seat].color=color;return r}
+  if(a.type==='ready'){if(r[seat].ready||!okHash(a.commit))return null;r[seat].ready=true;r[seat].commits=[a.commit];r[seat].name=name;return r}
+  if(a.type==='size'){const n=Math.round(+a.n);if(!(n>=MINN&&n<=MAXN)||!setup)return null;r.size=n;return r}
+  if(a.type==='rules'){
+    if(!setup)return null;const x=a.rules||{},cur=rulesOf(r);
+    r.rules={powers:typeof x.powers==='boolean'?x.powers:cur.powers,shield:typeof x.shield==='boolean'?x.shield:cur.shield,move:typeof x.move==='boolean'?x.move:cur.move,timer:[0,15,30].includes(x.timer)?x.timer:cur.timer};return r;
+  }
+  if(a.type==='dare'){const t=String(a.text||'').replace(/\s+/g,' ').trim().slice(0,80);if(!t||st.status==='over'||(r.dares||[]).length>=20)return null;r.dares=[...(r.dares||[]),t];return r}
+  if(a.type==='undare'){if(st.status==='over')return null;const d=[...(r.dares||[])];if(!(a.i>=0&&a.i<d.length))return null;d.splice(a.i,1);r.dares=d;return r}
+  const myTurnFree=st.status==='playing'&&st.turn===seat&&st.pending<0&&st.radarPending<0;
   if(a.type==='shot'){
-    if(st.status!=='playing'||st.turn!==seat||st.pending>=0)return null;
-    const seed=(+a.seed>>>0)||1;
-    r.shots.push({by:seat,seed,...landing(clamp(+a.x||.5),clamp(+a.y||.5),seed),pending:true});return r;
+    if(!myTurnFree)return null;
+    const big=!!a.big&&st.rules.powers&&!st.used[seat].big, dbl=!!a.double&&st.rules.powers&&!st.used[seat].double;
+    const seed=(+a.seed>>>0)||1, opp=other(seat);
+    const sh={by:seat,seed,...landing(clamp(+a.x||.5),clamp(+a.y||.5),seed,big),ver:Math.max(0,(r[opp].commits||[]).length-1),pending:true};
+    if(big)sh.big=true;if(dbl)sh.extra=true;
+    r.shots.push(sh);return r;
+  }
+  if(a.type==='radar'){
+    if(!myTurnFree||!st.rules.powers||st.used[seat].radar)return null;
+    r.radars=[...(r.radars||[]),{by:seat,at:r.shots.length,ver:Math.max(0,(r[other(seat)].commits||[]).length-1),pending:true}];return r;
+  }
+  if(a.type==='move'){
+    if(!myTurnFree||!st.rules.move||st.used[seat].move||!okHash(a.commit))return null;
+    r[seat].commits=[...r[seat].commits,a.commit];r.moves=[...(r.moves||[]),{by:seat,at:r.shots.length}];return r;
   }
   if(a.type==='resolve'){
     const sh=r.shots[a.idx];if(!sh||!sh.pending||other(sh.by)!==seat)return null;
-    const hits=Array.isArray(a.hits)?[...new Set(a.hits.filter(i=>Number.isInteger(i)&&i>=0&&i<st.N&&!st.dead[seat].has(i)))].sort():[];
-    const pos=hits.map(i=>{const p=(a.pos||[]).find(q=>q&&q.i===i);return {i,x:clamp(+p?.x||.5),y:clamp(+p?.y||.5)}});
-    sh.hits=hits;sh.pos=pos;sh.close=!hits.length&&!!a.close;delete sh.pending;return r;
+    const ok=i=>!st.dead[seat].has(i);
+    const hits=idxList(a.hits,st.N).filter(ok), cracks=st.rules.shield?idxList(a.cracks,st.N).filter(i=>ok(i)&&!st.cracked[seat].has(i)&&!hits.includes(i)):[];
+    const at=(list,i)=>{const p=(list||[]).find(q=>q&&q.i===i);return {i,x:clamp(+p?.x||.5),y:clamp(+p?.y||.5)}};
+    sh.hits=hits;sh.pos=hits.map(i=>at(a.pos,i));sh.cracks=cracks;sh.cpos=cracks.map(i=>at(a.cpos,i));
+    sh.close=!hits.length&&!cracks.length&&!!a.close;delete sh.pending;return r;
+  }
+  if(a.type==='radarAns'){
+    const x=(r.radars||[])[a.idx];if(!x||!x.pending||other(x.by)!==seat)return null;
+    const L=Math.round(+a.left),R=Math.round(+a.right);if(!(L>=0&&R>=0&&L+R<=st.N))return null;
+    x.left=L;x.right=R;delete x.pending;return r;
   }
   if(a.type==='reveal'){
-    if(st.status!=='over'||r[seat].reveal||!okFigs(a.figs,st.N))return null;
-    r[seat].reveal={figs:a.figs.map(p=>({x:+p.x,y:+p.y})),salt:String(a.salt||'').slice(0,64)};return r;
+    if(st.status!=='over'||r[seat].reveal||!Array.isArray(a.versions)||a.versions.length>4)return null;
+    r[seat].reveal={versions:a.versions.map(v=>({figs:(v.figs||[]).map(p=>({x:+p.x,y:+p.y})),shield:Math.round(+v.shield)||0,salt:String(v.salt||'').slice(0,64)}))};return r;
   }
   if(a.type==='leave'){
     if(seat!=='B')return null;
-    r.B=null;r.shots=[];r.history=[];r.round=1;r.A={...r.A,ready:false,commit:null,reveal:null};return r;
-  }
-  if(a.type==='size'){
-    const n=Math.round(+a.n);if(!(n>=MINN&&n<=MAXN))return null;
-    if(st.status!=='waiting'&&st.status!=='placing')return null;
-    if(r.A?.ready||r.B?.ready)return null;
-    r.size=n;return r;
+    r.B=null;r.shots=[];r.radars=[];r.moves=[];r.history=[];r.round=1;r.A=fresh(r.A);return r;
   }
   if(a.type==='rematch'){
     if(st.status!=='over')return null;
     {const n=Math.round(+a.n);if(n>=MINN&&n<=MAXN)r.size=n}
-    r.history=r.history||[];r.history[r.round-1]=st.winner;r.round++;r.shots=[];
-    for(const s of ['A','B'])r[s]={...r[s],ready:false,commit:null,reveal:null};return r;
+    r.history=r.history||[];r.history[r.round-1]=st.winner;r.round++;r.shots=[];r.radars=[];r.moves=[];
+    for(const s of ['A','B'])r[s]=fresh(r[s]);return r;
   }
   return null;
 }
@@ -301,10 +397,10 @@ function pub(sub,obj,retain){
   return ok;
 }
 function act(a){ // a player action from this device
-  a.name=myName();
+  a.name=myName();a.color=myColor();
   if(role==='host'){const n=reduce(room,me,a);if(n)setRoom(n)}
   else if(!netUp())toast('Not connected yet');
-  else{if(!online('host')&&['shot','ready','rematch','size'].includes(a.type))toast((room?.A?.name||'Host')+"'s phone is offline");pub('to-host',a)}
+  else{if(!online('host')&&['shot','ready','rematch','size','radar','move','rules','dare'].includes(a.type))toast((room?.A?.name||'Host')+"'s phone is offline");pub('to-host',a)}
 }
 function broadcast(){if(role==='host'&&room)pub('state',{room},true)}
 function stopNet(){
@@ -317,13 +413,14 @@ function onMsg(cl,sub,text){
   if(sub.startsWith('presence/')){
     const side=sub.slice(9);if(side!=='host'&&side!=='guest')return;
     const was=online(side);pres[side][cl]=text==='on';
-    if(role==='guest'&&side==='host'&&!was&&online('host')){sent.clear();pub('to-host',{type:'join',uid:me,name:myName()})}
+    if(role==='guest'&&side==='host'&&!was&&online('host')){sent.clear();pub('to-host',{type:'join',uid:me,name:myName(),color:myColor()})}
     if(role==='host'&&side==='guest'&&!was&&online('guest'))broadcast();
     return connStatus();
   }
   let m;try{m=JSON.parse(text)}catch{return}
   if(!m||typeof m!=='object')return;
   if(m.mid){if(seen.has(m.mid))return;seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
+  if(sub==='react'){if(m.by!==me&&REACTS.includes(m.e))showReact(m.e,m.name);return}
   if(sub==='state'&&role==='guest'){
     if(m.full===me){toast('That room is full');leave();return}
     if(m.cancelled){toast((m.by||'The host')+' cancelled this room');removeGame(code);leave();return}
@@ -347,9 +444,9 @@ function startNet(c,r){
     clients.push(cl);
     cl.on('connect',()=>{
       if(my!==gen)return;
-      cl.subscribe([TOPIC+c+'/state',TOPIC+c+'/to-host',TOPIC+c+'/presence/+'],{qos:1});
+      cl.subscribe([TOPIC+c+'/state',TOPIC+c+'/to-host',TOPIC+c+'/presence/+',TOPIC+c+'/react'],{qos:1});
       cl.publish(TOPIC+c+'/presence/'+side,'on',{qos:1,retain:true});
-      if(r==='host')broadcast();else pub('to-host',{type:'join',uid:me,name:myName()});
+      if(r==='host')broadcast();else pub('to-host',{type:'join',uid:me,name:myName(),color:myColor()});
       connStatus();
     });
     cl.on('close',()=>{if(my!==gen)return;pres.host[i]=false;pres.guest[i]=false;connStatus()});
@@ -360,7 +457,9 @@ function startNet(c,r){
 }
 function startHost(c,saved){
   stopNet();
-  room=saved||{code:c,size:pickN,A:{uid:me,name:myName(),ready:false,commit:null,reveal:null},B:null,round:1,shots:[],history:[]};
+  room=saved||{code:c,size:pickN,rules:{...DEF_RULES},dares:[],A:fresh({uid:me,name:myName(),color:myColor()}),B:null,round:1,shots:[],radars:[],moves:[],history:[]};
+  if(saved&&!saved.A.commits)room=null;
+  if(!room){toast('That room is from an older version. Start a new one.');removeGame(c);code=null;return render()}
   if(room.A.uid===me)room.A.name=myName();
   code=c;role='host';
   startNet(c,'host');
@@ -399,34 +498,58 @@ function startGuest(c){
 const sent=new Set();
 function setRoom(r){
   const prev=room;room=r;
-  if(prev&&prev.round!==room.round){draft=[];aim=null;nextN=null}
+  if(prev&&prev.round!==room.round){draft=[];draftShield=0;nextN=null;armed={big:false,double:false};moving=false;moveSel=null}
   const d=derive(room);
   if(draft.length>d.N)draft=draft.slice(0,d.N);
+  if(draftShield>=Math.max(1,draft.length))draftShield=0;
   const n=(room.shots||[]).length;
   if(lastLen>=0&&n===lastLen+1)startAnim(n-1);
   lastLen=n;
+  // radar answers arrive for the player who asked
+  for(const x of d.radars)if(x.by===d.seat&&!x.pending&&!sent.has('rd:'+code+room.round+':'+x.at)){sent.add('rd:'+code+room.round+':'+x.at);toast(`Radar: ${x.left} on the left half, ${x.right} on the right`)}
   if(role==='host')broadcast();
   saveGame();render();
   autoAnswer();
 }
 function autoAnswer(){
   if(!room)return;const d=derive(room);
-  // My phone answers splats that land on me, and reveals my squad once the round is over
+  // My phone answers splats and radars aimed at me, and reveals my squad once the round is over
   const sq=mySquad();
-  if(d.seat&&sq){
-    const k=code+':'+room.round+':';
-    if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat&&!sent.has(k+d.pending)){
-      sent.add(k+d.pending);const sh=d.shots[d.pending],j=judge(sq.figs,d.dead[d.seat],sh);
-      setTimeout(()=>act({type:'resolve',uid:me,idx:d.pending,hits:j.hits,close:j.close,pos:j.hits.map(i=>({i,...sq.figs[i]}))}),0);
-    }
-    if(d.status==='over'&&!room[d.seat].reveal&&!sent.has(k+'rv')){sent.add(k+'rv');setTimeout(()=>act({type:'reveal',uid:me,figs:sq.figs,salt:sq.salt}),0)}
+  if(!d.seat||!sq)return;
+  const k=code+':'+room.round+':';
+  if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat&&!sent.has(k+d.pending)){
+    sent.add(k+d.pending);const sh=d.shots[d.pending],v=sq.versions[sh.ver]||curVer(sq),j=judge(v,d.dead[d.seat],d.cracked[d.seat],d.rules.shield,sh);
+    setTimeout(()=>act({type:'resolve',uid:me,idx:d.pending,hits:j.hits,cracks:j.cracks,close:j.close,pos:j.hits.map(i=>({i,...v.figs[i]})),cpos:j.cracks.map(i=>({i,...v.figs[i]}))}),0);
   }
+  if(d.radarPending>=0&&other(d.radars[d.radarPending].by)===d.seat&&!sent.has(k+'r'+d.radarPending)){
+    sent.add(k+'r'+d.radarPending);const x=d.radars[d.radarPending],c=radarCount(sq.versions[x.ver]||curVer(sq),d.dead[d.seat]);
+    setTimeout(()=>act({type:'radarAns',uid:me,idx:d.radarPending,...c}),0);
+  }
+  if(d.status==='over'&&!room[d.seat].reveal&&!sent.has(k+'rv')){sent.add(k+'rv');setTimeout(()=>act({type:'reveal',uid:me,versions:sq.versions}),0)}
 }
 // The guest may reconnect and miss a message: re-send any answers the host doesn't have yet
-setInterval(()=>{if(role==='guest'&&netUp()&&online('host')&&room){const d=derive(room);if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat)sent.delete(code+':'+room.round+':'+d.pending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(code+':'+room.round+':rv');autoAnswer();}},4000);
+setInterval(()=>{if(role==='guest'&&netUp()&&online('host')&&room){const d=derive(room),k=code+':'+room.round+':';
+  if(d.pending>=0)sent.delete(k+d.pending);if(d.radarPending>=0)sent.delete(k+'r'+d.radarPending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(k+'rv');autoAnswer()}},4000);
+
+/* ---------- turn timer (each phone runs its own clock) ---------- */
+let tKey='', tEnd=0;
+setInterval(()=>{
+  const chip=$('#timerChip');
+  if(!room||!code){chip.hidden=true;return}
+  const d=derive(room);
+  if(!d.rules.timer||d.status!=='playing'||!d.seat){chip.hidden=true;tKey='';return}
+  const key=room.round+':'+d.shots.length+':'+d.turn+':'+(d.radars.length)+':'+((room.moves||[]).length);
+  if(key!==tKey){tKey=key;tEnd=Date.now()+d.rules.timer*1000}
+  const busyNow=anim||d.pending>=0||d.radarPending>=0;
+  if(busyNow){tEnd=Math.max(tEnd,Date.now()+1000)}
+  const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+  chip.hidden=false;chip.textContent=(d.turn===d.seat?'Your time ':nameOf(d.turn)+"'s time ")+left+'s';chip.classList.toggle('warn',left<=5);
+  if(left===0&&d.turn===d.seat&&!busyNow){moving=false;moveSel=null;tEnd=Date.now()+5000;toast("Time's up! Random splat");act({type:'shot',uid:me,x:.1+Math.random()*.8,y:.1+Math.random()*.8,seed:(Math.random()*4e9)>>>0})}
+},250);
 
 /* ---------- render ---------- */
 const nameOf=s=>(room?.[s]?.name)||(s==='A'?'Player 1':'Player 2');
+const myColor=()=>COLORS[LS.get('ss-col','lipstick')]?LS.get('ss-col','lipstick'):'lipstick';
 function render(){
   $('#lobby').hidden=!!code; $('#game').hidden=!code;
   if(!code)return renderLobby();
@@ -435,57 +558,106 @@ function render(){
   if(!room)return;
   const d=derive(room);
   if(!d.seat){$('#prompt').textContent='This room already has two players.';return}
-  const mineReady=room[d.seat]?.ready;
+  const mineReady=room[d.seat]?.ready, R=d.rules;
   const key=d.status+'|'+(d.status==='playing'?d.turn:'')+'|'+room.round;
   if(key!==lastKey&&!anim){lastKey=key;view=(d.status==='playing'&&d.turn===d.seat)||d.status==='over'?'theirs':'mine'}
+  if(moving)view='mine';
   $('#roundChip').textContent='Round '+room.round;
   const side=(s,r)=>{const dd=d.dead[s];return `<div class="pl${r?' r':''}"><span class="nm" style="color:${s===d.seat?'var(--me)':'var(--them)'}">${esc(s===d.seat?nameOf(s)+' (you)':(room[s]?nameOf(s):'Waiting…'))}</span><div class="heads">${Array.from({length:d.N},(_,i)=>i).map(i=>head(s===d.seat?'#2563ff':'#9b3dff',dd.has(i))).join('')}</div></div>`};
   $('#score').innerHTML=side(d.seat,0)+`<div class="vs">${d.wins[d.seat]} – ${d.wins[d.opp]}</div>`+side(d.opp,1);
   const oppN=esc(nameOf(d.opp)), link=location.origin+location.pathname+'#'+code;
   const shareBox=`<div class="share"><input id="shareLink" readonly value="${esc(link)}" aria-label="Invite link"><button class="btn blue" data-a="copy">Copy invite link</button></div>`;
-  let prompt='', acts='';
+  let prompt='', acts='', powers='';
+  const myTurn=d.status==='playing'&&d.turn===d.seat&&d.pending<0&&d.radarPending<0&&!anim;
   if(d.status==='waiting'&&mineReady){prompt='Squad hidden. Send your partner the invite link.';acts=shareBox}
   else if((d.status==='waiting'||d.status==='placing')&&!mineReady){
-    prompt=`Tap your sheet to hide your squad (${draft.length}/${d.N})`;
-    const nobodyReady=!room.A?.ready&&!room.B?.ready;
-    acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button><button class="btn red" data-a="ready"${draft.length===d.N?'':' disabled'}>Ready</button>`+(nobodyReady?`<div style="flex-basis:100%"></div>`+stepper(d.N,'size','Buddies each'):'')+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
+    prompt=`Tap your sheet to hide your squad (${draft.length}/${d.N})`+(R.shield&&draft.length?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">The buddy in the yellow helmet takes 2 hits.</span>`:'');
+    acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button>`+(R.shield&&draft.length>1?`<button class="btn" data-a="helmet">Helmet → next</button>`:'')+`<button class="btn red" data-a="ready"${draft.length===d.N?'':' disabled'}>Ready</button>`+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
   }
   else if(d.status==='placing'){prompt=`Waiting for ${oppN} to hide their squad…`}
-  else if(d.status==='playing'&&d.pending>=0&&!anim){prompt='Checking the splat…'}
-  else if(d.status==='playing'){prompt=anim?'Splat!':d.turn===d.seat?'Your turn: tap their sheet to splat':`${oppN} is aiming at you…`;
-}
+  else if(d.status==='playing'&&(d.pending>=0||d.radarPending>=0)&&!anim){prompt=d.radarPending>=0?'Radar scanning…':'Checking the splat…'}
+  else if(d.status==='playing'){
+    if(anim)prompt='Splat!';
+    else if(d.turn!==d.seat)prompt=`${oppN} is aiming at you…`;
+    else if(moving)prompt=moveSel==null?'Move: tap one of your buddies':'Now tap where it should go';
+    else{
+      const last=d.shots[d.shots.length-1];
+      prompt=(last&&last.extra&&last.by===d.seat?'Double shot: splat again!':'Your turn: tap their sheet to splat')+(armed.big||armed.double?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">Armed: ${[armed.big&&'Big splat',armed.double&&'Double shot'].filter(Boolean).join(' + ')}</span>`:'');
+    }
+    if(myTurn&&(R.powers||R.move)){
+      const u=d.used[d.seat];
+      if(R.powers)powers+=`<button class="tg" data-a="pw" data-k="big" aria-pressed="${armed.big}"${u.big?' disabled':''}>💥 Big splat${u.big?' (used)':''}</button><button class="tg" data-a="pw" data-k="double" aria-pressed="${armed.double}"${u.double?' disabled':''}>✌️ Double shot${u.double?' (used)':''}</button><button class="tg" data-a="radar"${u.radar?' disabled':''}>📡 Radar${u.radar?' (used)':''}</button>`;
+      if(R.move)powers+=`<button class="tg" data-a="move" aria-pressed="${moving}"${u.move&&!moving?' disabled':''}>🏃 ${moving?'Cancel move':'Move a buddy'}${u.move?' (used)':''}</button>`;
+    }
+  }
   else if(d.status==='over'){
     const f=fairCheck(room,d.opp);
     prompt=(d.winner===d.seat?`You wiped out ${oppN}'s squad!`:`${oppN} wins this round. Loser!`)+`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:6px">${f===null?`Waiting for ${oppN}'s squad to be revealed…`:f?`Checked: ${oppN}'s squad matches every result. Fair game.`:`Warning: ${oppN}'s revealed squad doesn't match the results they reported.`}</span>`;
     if(nextN==null)nextN=d.N;acts=stepper(nextN,'next','Next round: buddies each')+`<div style="flex-basis:100%"></div><button class="btn red big" style="max-width:320px" data-a="rematch">Rematch</button>`}
   $('#prompt').innerHTML=prompt;
+  const dare=dareFor(room,d);
+  $('#dare').innerHTML=dare?`<div class="dare"><b>Dare for ${esc(nameOf(other(d.winner)))}${other(d.winner)===d.seat?' (you!)':''}</b><p></p></div>`:'';
+  if(dare)$('#dare p').textContent=dare;
+  $('#powers').innerHTML=powers;
   $('#actions').innerHTML=acts;
+  $('#reacts').hidden=!room.B;
+  if(!$('#reacts').children.length)$('#reacts').innerHTML=REACTS.map(e=>`<button data-a="react" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join('');
+  renderHouse(d);
   $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
   const showTheirs=d.status==='playing'||d.status==='over';
   $('#tabs').hidden=!showTheirs;
   $('#sheets').className='sheets'+(showTheirs?' two':'');
   $('#sheets').innerHTML=(showTheirs?sheet('theirs',d):'')+sheet('mine',d);
 }
+function renderHouse(d){
+  const box=$('#house'), R=d.rules;
+  const setupPhase=d.status==='waiting'||d.status==='placing', editable=setupPhase&&!room.A?.ready&&!room.B?.ready;
+  const focused=document.activeElement?.id==='dareIn';
+  const mine=room[d.seat]?.color||myColor();
+  const sw=Object.entries(COLORS).map(([k,c])=>`<button class="sw" style="background:${c}" data-a="color" data-c="${k}" aria-label="${k} splats" aria-pressed="${k===mine}"></button>`).join('');
+  const tg=(k,label)=>`<button class="tg" data-a="rule" data-k="${k}" aria-pressed="${!!R[k]}"${editable?'':' disabled'}>${label}</button>`;
+  const dares=(room.dares||[]).map((t,i)=>`<div><span></span>${d.status!=='over'?`<button class="btn" data-a="undare" data-i="${i}" aria-label="Remove dare">✕</button>`:''}</div>`).join('');
+  let h=`<div class="house"><h3>House rules</h3>`;
+  if(setupPhase){
+    h+=`<div class="rowx">${editable?stepper(d.N,'size','Buddies each'):`<span class="lbl">Buddies each: ${d.N}</span>`}</div>
+    <div class="rowx">${tg('powers','💥 Power-ups')}${tg('shield','⛑️ Helmet buddy')}${tg('move','🏃 Move a buddy')}</div>
+    <div class="rowx"><span class="lbl">Turn timer</span>${[0,15,30].map(v=>`<button class="tg" data-a="timer" data-v="${v}" aria-pressed="${R.timer===v}"${editable?'':' disabled'}>${v?v+'s':'Off'}</button>`).join('')}</div>
+    <p class="hint">${editable?'Either of you can change these until someone taps Ready.':'Locked: someone is already Ready.'} Power-ups: one Big splat, Double shot and Radar each per round.</p>`;
+  }else{
+    h+=`<p class="hint" style="margin-bottom:6px">${[R.powers&&'Power-ups',R.shield&&'Helmet buddy',R.move&&'Move a buddy',R.timer&&R.timer+'s timer'].filter(Boolean).join(' · ')||'Classic rules'}</p>`;
+  }
+  h+=`<div class="rowx"><span class="lbl">My splat colour</span>${sw}</div>`;
+  if(d.status!=='over')h+=`<div class="rowx"><span class="lbl">Dares for the loser</span></div><div class="dlist">${dares}</div>
+    <form class="row" id="dareForm" style="margin-top:4px"><input id="dareIn" maxlength="80" placeholder="Add your own dare (optional)" aria-label="Add your own dare"><button class="btn">Add</button></form>
+    <p class="hint">Your dares join ${DARES.length} built-in ones. One is picked at random for the loser.</p>`;
+  h+=`</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll('.dlist span').forEach((el,i)=>el.textContent=room.dares[i]);
+  const di=$('#dareIn');if(di){di.value=dareDraft;if(focused){di.focus();di.setSelectionRange(dareDraft.length,dareDraft.length)}}
+}
 function sheet(sideName,d){
   const owner=sideName==='mine'?d.seat:d.opp, placing=sideName==='mine'&&!room[d.seat]?.ready;
-  let figs;
-  if(placing)figs=draft;
-  else if(sideName==='mine')figs=mySquad()?.figs||[];
-  else if(d.status==='over'&&room[owner]?.reveal)figs=room[owner].reveal.figs;
-  else figs=Array.from({length:d.N},(_,i)=>d.deadPos[owner][i]||null);
-  const reveal=true;
+  const sq=mySquad(), R=d.rules;
+  let figs, shield=-1;
+  if(placing){figs=draft;shield=R.shield?draftShield:-1}
+  else if(sideName==='mine'){const v=sq&&curVer(sq);figs=v?.figs||[];shield=R.shield&&v?v.shield:-1}
+  else if(d.status==='over'&&room[owner]?.reveal){const vs=room[owner].reveal.versions||[],v=vs[vs.length-1];figs=v?.figs||[];shield=R.shield&&v?v.shield:-1}
+  else figs=Array.from({length:d.N},(_,i)=>d.deadPos[owner][i]||d.crackPos[owner][i]||null);
   const col=owner===d.seat?'#2563ff':'#9b3dff';
   let g=paperBG();
-  d.shots.forEach((s,i)=>{if(s.by===owner)return;if(anim&&anim.idx===i&&anim.phase==='fold')return;g+=blot(s.x,s.y,s.r,s.seed,anim&&anim.idx===i?'pop':'')});
-  figs.forEach((f,i)=>{if(!f)return;const dead=d.dead[owner].has(i);if(!reveal&&!dead)return;g+=fig(f.x,f.y,col,dead?'dead':(sideName==='theirs'&&d.status==='over'?'ghost':''))});
-  const myTurn=sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat&&!anim;
-  if(myTurn&&aim)g+=`<g transform="translate(${aim.x*W} ${aim.y*H})" fill="none" stroke="var(--red)" stroke-width="3"><circle r="26" stroke-dasharray="6 5"/><path d="M-28 0h14M14 0h14M0 -28v14M0 14v14"/><circle r="3" fill="var(--red)"/></g>`;
-  if(sideName==='mine'&&!placing&&!mySquad())g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="15" fill="#8f8aa6">Your squad was hidden on another device</text>`;
+  d.shots.forEach((s,i)=>{if(s.by===owner)return;if(anim&&anim.idx===i&&anim.phase==='fold')return;g+=blot(s.x,s.y,s.r,s.seed,anim&&anim.idx===i?'pop':'',colorOf(room[s.by]?.color))});
+  figs.forEach((f,i)=>{if(!f)return;const dead=d.dead[owner].has(i),cr=d.cracked[owner].has(i);
+    const hel=cr?'cracked':(i===shield?'on':'');
+    g+=fig(f.x,f.y,col,dead?'dead':(sideName==='theirs'&&d.status==='over'&&!dead?'ghost':''),hel);
+    if(sideName==='mine'&&moving&&moveSel===i)g+=`<circle cx="${f.x*W}" cy="${f.y*H}" r="20" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="5 4"/>`});
+  const myTurn=sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat&&d.pending<0&&d.radarPending<0&&!anim&&!moving;
+  const moveTap=sideName==='mine'&&moving;
+  if(sideName==='mine'&&!placing&&!sq)g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="15" fill="#8f8aa6">Your squad was hidden on another device</text>`;
   if(sideName==='theirs'&&d.status!=='over'&&!d.shots.some(s=>s.by===d.seat))g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="20" fill="#b9b4da">Squad hidden somewhere</text>`;
   const hidden=view!==sideName&&(d.status==='playing'||d.status==='over');
   const lab=sideName==='mine'?'My sheet':esc(nameOf(d.opp))+"'s sheet";
   const doFold=anim&&anim.side===sideName&&anim.phase==='fold'&&!anim.drawn;if(doFold)anim.drawn=true;
-  const cls=['paper',(placing||myTurn)?'tap':'',myTurn?'turn':'',doFold?'fold':''].join(' ');
+  const cls=['paper',(placing||myTurn||moveTap)?'tap':'',(myTurn||moveTap)?'turn':'',doFold?'fold':''].join(' ');
   return `<div class="sheet" data-side="${sideName}"${hidden?' hidden':''}><div class="lab"><span>${lab}</span><span style="color:var(--muted)">${d.N-d.dead[owner].size} left</span></div><div class="${cls}"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></div>`;
 }
 function stepper(n,kind,label){return `<div class="stepper"><span class="lbl">${label}</span><button class="btn" data-a="${kind}" data-d="-1" aria-label="Fewer buddies"${n<=MINN?' disabled':''}>−</button><output>${n}</output><button class="btn" data-a="${kind}" data-d="1" aria-label="More buddies"${n>=MAXN?' disabled':''}>+</button></div>`}
@@ -496,11 +668,12 @@ function renderLobby(){
 }
 
 /* ---------- actions ---------- */
-function toast(t,hit){const el=$('#toast');el.textContent=t;el.className='toast'+(hit?' hit':'');el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,1600)}
+function toast(t,hit){const el=$('#toast');el.textContent=t;el.className='toast'+(hit?' hit':'');el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2000)}
+function showReact(e,name){const el=document.createElement('div');el.className='pop';el.textContent=e;const sm=document.createElement('small');sm.textContent=name||'';if(name)el.appendChild(sm);document.body.appendChild(el);setTimeout(()=>el.remove(),1700);try{navigator.vibrate?.(40)}catch{}}
 function sound(hit){try{ac=ac||new AudioContext();const n=ac.sampleRate*.28|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=hit?1800:650;const gn=ac.createGain();gn.gain.value=.7;s.connect(f).connect(gn).connect(ac.destination);s.start()}catch{}}
 const myName=()=>($('#nm').value.trim()||'Player').slice(0,16);
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s}
-function resetView(){lastLen=-1;anim=null;aim=null;draft=[];lastKey='';nextN=null}
+function resetView(){lastLen=-1;anim=null;draft=[];draftShield=0;lastKey='';nextN=null;armed={big:false,double:false};moving=false;moveSel=null;dareDraft=''}
 function createRoom(){resetView();const c=genCode();history.replaceState(null,'','#'+c);startHost(c,null)}
 function openGame(c){
   c=(c||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5)return toast('Codes are 5 letters');
@@ -518,23 +691,38 @@ function startAnim(idx){
     const s=room.shots[idx];
     if(s?.pending&&Date.now()-t0<12000)return setTimeout(pop,150);
     anim.phase='pop';sound(s?.hits?.length);render();
-    const mineShot=s?.by===d.seat;
+    const mineShot=s?.by===d.seat, big=s?.big?'Big splat! ':'';
     if(s?.pending)toast('Waiting for their phone…');
-    else if(s.hits?.length){toast(mineShot?(s.hits.length>1?'Double hit!':'Hit!'):'Ouch! You lost one',true);try{navigator.vibrate?.(120)}catch{}}
-    else toast(mineShot?(s.close?'So close!':'Miss'):(s.close?'Phew, that was close':'They missed'));
+    else if(s.hits?.length){toast(big+(mineShot?(s.hits.length>1?'Double hit!':'Hit!'):(s.hits.length>1?'Ouch! You lost '+s.hits.length:'Ouch! You lost one')),true);try{navigator.vibrate?.(120)}catch{}}
+    else if(s.cracks?.length)toast(big+(mineShot?'Helmet cracked! One more hit':'Your helmet cracked!'),true);
+    else toast(big+(mineShot?(s.close?'So close!':'Miss'):(s.close?'Phew, that was close':'They missed')));
     setTimeout(()=>{anim=null;lastKey='';render()},1300);
   };
   setTimeout(pop,800);
 }
 function randomFigs(n){let out=[];for(let gap=.24;out.length<n&&gap>.1;gap-=.02){out=[];let tries=0;while(out.length<n&&tries++<800){const p={x:.1+Math.random()*.8,y:.1+Math.random()*.82};if(out.every(q=>dist(p,q)>gap))out.push(p)}}return out.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)}))}
+const r4=p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)});
+const okSpot=(p,list,skip)=>{if(p.x<.05||p.x>.95||p.y<.05||p.y>.95){toast('Too close to the edge');return false}if(list.some((f,i)=>i!==skip&&dist(f,p)<.09)){toast('Too close to another buddy');return false}return true};
 function tapSheet(sideName,p){
   if(!room||anim)return;const d=derive(room);
   if(sideName==='mine'&&!room[d.seat]?.ready){
     const i=draft.findIndex(f=>dist(f,p)<.055);
-    if(i>=0)draft.splice(i,1);
-    else if(draft.length<d.N){if(p.x<.05||p.x>.95||p.y<.05||p.y>.95)return toast('Too close to the edge');if(draft.some(f=>dist(f,p)<.09))return toast('Too close to another buddy');draft.push({x:+p.x.toFixed(4),y:+p.y.toFixed(4)})}
-    render();
-  } else if(sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat&&d.pending<0){act({type:'shot',uid:me,x:clamp(p.x),y:clamp(p.y),seed:(Math.random()*4e9)>>>0})}
+    if(i>=0){draft.splice(i,1);if(draftShield>=draft.length)draftShield=0}
+    else if(draft.length<d.N){if(!okSpot(p,draft))return;draft.push(r4(p))}
+    return render();
+  }
+  if(sideName==='mine'&&moving){
+    const sq=mySquad();if(!sq)return;const v=curVer(sq);
+    if(moveSel==null){const i=v.figs.findIndex((f,i)=>!d.dead[d.seat].has(i)&&dist(f,p)<.06);if(i<0)return toast('Tap one of your buddies that is still standing');moveSel=i;return render()}
+    if(!okSpot(p,v.figs,moveSel))return;
+    const nv={figs:v.figs.map((f,i)=>i===moveSel?r4(p):f),shield:v.shield,salt:newSalt()};
+    LS.set(sqKey(),{versions:[...sq.versions,nv]});moving=false;moveSel=null;
+    act({type:'move',uid:me,commit:fingerprint(nv)});toast('Buddy moved. Now take your shot!');view='theirs';return render();
+  }
+  if(sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat&&d.pending<0&&d.radarPending<0){
+    const a={type:'shot',uid:me,x:clamp(p.x),y:clamp(p.y),seed:(Math.random()*4e9)>>>0,big:armed.big,double:armed.double};
+    armed={big:false,double:false};act(a);
+  }
 }
 
 /* ---------- events ---------- */
@@ -551,12 +739,24 @@ $('#back').addEventListener('click',leave);
 $('#cancelRoom').addEventListener('click',e=>confirmTap(e.currentTarget,role==='host'?'Tap again to cancel':'Tap again to leave',cancelRoom));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}});
 $('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
-$('#actions').addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
-  if(a==='shuffle'){draft=randomFigs(derive(room).N);render()}
-  if(a==='clear'){draft=[];render()}
-  if(a==='ready'&&draft.length===derive(room).N){const figs=draft.map(f=>({x:f.x,y:f.y})),salt=newSalt();LS.set(sqKey(),{figs,salt});act({type:'ready',uid:me,commit:fingerprint(figs,salt)})}
+$('#game').addEventListener('input',e=>{if(e.target.id==='dareIn')dareDraft=e.target.value});
+$('#game').addEventListener('submit',e=>{if(e.target.id!=='dareForm')return;e.preventDefault();const t=dareDraft.trim();if(!t)return;act({type:'dare',uid:me,text:t});dareDraft='';$('#dareIn').value=''});
+$('#game').addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(!room&&a!=='copy')return;
+  const d=room?derive(room):null;
+  if(a==='shuffle'){draft=randomFigs(d.N);draftShield=Math.floor(Math.random()*d.N);render()}
+  if(a==='clear'){draft=[];draftShield=0;render()}
+  if(a==='helmet'){draftShield=(draftShield+1)%Math.max(1,draft.length);render()}
+  if(a==='ready'&&draft.length===d.N){const v={figs:draft.map(r4),shield:d.rules.shield?draftShield:0,salt:newSalt()};LS.set(sqKey(),{versions:[v]});act({type:'ready',uid:me,commit:fingerprint(v)})}
   if(a==='rematch')act({type:'rematch',uid:me,n:nextN});
-  if(a==='size'||a==='next'){const dd=+e.target.closest('[data-a]').dataset.d,cur=a==='size'?derive(room).N:nextN,n=Math.min(MAXN,Math.max(MINN,cur+dd));if(a==='size')act({type:'size',uid:me,n});else{nextN=n;render()}}
+  if(a==='size'||a==='next'){const dd=+el.dataset.d,cur=a==='size'?d.N:nextN,n=Math.min(MAXN,Math.max(MINN,cur+dd));if(a==='size')act({type:'size',uid:me,n});else{nextN=n;render()}}
+  if(a==='rule')act({type:'rules',uid:me,rules:{[el.dataset.k]:!d.rules[el.dataset.k]}});
+  if(a==='timer')act({type:'rules',uid:me,rules:{timer:+el.dataset.v}});
+  if(a==='undare')act({type:'undare',uid:me,i:+el.dataset.i});
+  if(a==='color'){LS.set('ss-col',el.dataset.c);act({type:'color',uid:me});render()}
+  if(a==='pw'){armed[el.dataset.k]=!armed[el.dataset.k];render()}
+  if(a==='radar')act({type:'radar',uid:me});
+  if(a==='move'){moving=!moving;moveSel=null;if(!moving)view='theirs';render()}
+  if(a==='react'){if(Date.now()-lastReact<700)return;lastReact=Date.now();showReact(el.dataset.e);pub('react',{e:el.dataset.e,by:me,name:myName()})}
   if(a==='copy'){const v=$('#shareLink').value;try{await navigator.clipboard.writeText(v);toast('Link copied')}catch{$('#shareLink').select();toast('Select and copy the link')}}
 });
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(h&&h!==code)openGame(h)});

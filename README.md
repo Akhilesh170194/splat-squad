@@ -6,7 +6,17 @@ A two-player online game inspired by the pen-and-paper "blind splat" game.
 2. **Splat** – take turns tapping the other player's blank sheet; the splat lands where you tap. The splat smears a little, so you never land exactly where you aimed.
 3. **Reveal** – the sheet folds and unfolds; a blot on a buddy knocks them out.
 
-First to wipe out the other squad wins. Rematch keeps a running score.
+First to wipe out the other squad wins, and the loser gets a dare. Rematch keeps a running score.
+
+### House rules (set in the room before anyone is Ready)
+
+- **Power-ups** (on by default): once per round each – 💥 Big splat, ✌️ Double shot, 📡 Radar (how many of their buddies are on the left vs right half).
+- **Helmet buddy**: one buddy wears a helmet and takes two hits.
+- **Move a buddy**: once per round, secretly move one surviving buddy.
+- **Turn timer**: 15 or 30 seconds, then a random splat.
+- **Dares**: 18 built-in dares plus your own; one is picked for the loser.
+
+Also: quick reactions (😂 😤 😘 😱 👏) and your own splat colour.
 
 ## Play
 
