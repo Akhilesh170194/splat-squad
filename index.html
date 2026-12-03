@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Splat Squad: a two-player online game. Hide four stick buddies, splat blind, last squad standing wins.">
+<meta name="description" content="Splat Squad: a two-player online game. Hide your stick buddies, splat blind, last squad standing wins.">
 <title>Splat Squad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -17,6 +17,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1c1a36);--ink:light-dark(#1d1b33,#f4f1ff);--line:#1d1b33;--panel:light-dark(#fff6c9,#2a2752);--muted:light-dark(#5b5470,#b9b4da);--red:#ff2e56;--me:#2563ff;--them:#9b3dff;--paper:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 #app{max-width:1180px;margin:0 auto;padding-block:16px 24px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
@@ -93,16 +94,20 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .conn.bad{background:var(--red);color:#fff}
 .share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
 .share input{max-width:360px;font-size:14px}
+.stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stepper .lbl{font-weight:800}
+.stepper .btn{min-width:46px;padding:6px 0;font-size:22px;line-height:1}
+.stepper output{font:800 26px "Baloo 2",sans-serif;min-width:1.4em;text-align:center}
 </style>
 <div id="app">
   <section id="lobby">
     <h1>Splat Squad</h1>
-    <p class="lead">Hide four stick buddies on your sheet. Take turns splatting blind at the other sheet. First to wipe out the other squad wins.</p>
+    <p class="lead">Hide your stick buddies on your sheet (4 by default, or pick 1 to 8). Take turns splatting blind at the other sheet. First to wipe out the other squad wins.</p>
     <div class="lgrid">
       <div class="hero">
         <svg id="heroArt" viewBox="0 0 640 400" role="img" aria-label="Two sheets of paper with stick figures and red splats"></svg>
         <ol class="steps">
-          <li><b>1. Hide</b>Tap your sheet to place 4 stick buddies.</li>
+          <li><b>1. Hide</b>Tap your sheet to place your stick buddies.</li>
           <li><b>2. Splat</b>On your turn, aim at their blank sheet. The splat smears a little.</li>
           <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out.</li>
         </ol>
@@ -110,6 +115,7 @@ label{font-weight:800;display:block;margin-bottom:6px}
       <div class="panel">
         <label for="nm">Your name</label>
         <input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Akhil">
+        <div class="stepper" style="margin-top:14px"><span class="lbl">Buddies each</span><button type="button" class="btn" data-n="-1" aria-label="Fewer buddies">−</button><output id="nOut">4</output><button type="button" class="btn" data-n="1" aria-label="More buddies">+</button></div>
         <div style="margin-top:12px"><button id="create" class="btn big red">Create a room</button></div>
         <form id="joinForm" class="row"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn blue">Join</button></form>
         <h3>Your games</h3>
@@ -136,14 +142,16 @@ label{font-weight:800;display:block;margin-bottom:6px}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const W=300, H=400, FR=0.05, PREFIX='splatsquad-v1-';
+const W=300, H=400, FR=0.05, PREFIX='splatsquad-v1-', MINN=1, MAXN=8;
+const sizeOf=r=>Math.min(MAXN,Math.max(MINN,(r&&+r.size)||4));
+let pickN=Math.min(MAXN,Math.max(MINN,+LS.get('ss-n',4)||4));
 const other=s=>s==='A'?'B':'A';
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const dist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)/0.75);
 const clamp=v=>Math.min(.97,Math.max(.03,v));
 
 let me=LS.get('ss-id',null); if(!me){me='p'+Math.random().toString(36).slice(2,10);LS.set('ss-id',me)}
-let room=null, code=null, role=null, peer=null, conn=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
+let nextN=null, room=null, code=null, role=null, peer=null, conn=null, lastLen=-1, anim=null, aim=null, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
 
 /* ---------- drawing ---------- */
 function blot(x,y,r,seed,cls=''){
@@ -199,22 +207,23 @@ function derive(r){
   const shots=r.shots||[], dead={A:new Set(),B:new Set()}, deadPos={A:{},B:{}};
   for(const s of shots){if(s.pending)continue;const t=other(s.by);for(const i of s.hits||[])dead[t].add(i);for(const p of s.pos||[])deadPos[t][p.i]=p}
   let status=!r.B?'waiting':!(r.A?.ready&&r.B?.ready)?'placing':'playing', winner=null;
-  if(status==='playing'){if(dead.B.size>=4)winner='A';else if(dead.A.size>=4)winner='B';if(winner)status='over'}
+  const N=sizeOf(r);
+  if(status==='playing'){if(dead.B.size>=N)winner='A';else if(dead.A.size>=N)winner='B';if(winner)status='over'}
   const starter=r.round%2?'A':'B', turn=shots.length%2===0?starter:other(starter);
   const pending=shots.length&&shots[shots.length-1].pending?shots.length-1:-1;
   const wins={A:0,B:0};(r.history||[]).forEach(w=>{if(w)wins[w]++});if(winner&&!(r.history||[])[r.round-1])wins[winner]++;
-  return {seat,opp,dead,deadPos,status,winner,turn,wins,shots,pending};
+  return {seat,opp,dead,deadPos,status,winner,turn,wins,shots,pending,N};
 }
 // After the reveal: true = everything they reported matches their squad, false = it doesn't, null = not revealed yet
 function fairCheck(r,s){
   const rv=r[s]?.reveal;if(!rv)return null;
-  if(!Array.isArray(rv.figs)||fingerprint(rv.figs,rv.salt)!==r[s].commit)return false;
+  if(!okFigs(rv.figs,sizeOf(r))||fingerprint(rv.figs,rv.salt)!==r[s].commit)return false;
   const dead=new Set();
   for(const sh of r.shots||[]){if(sh.by===s||sh.pending)continue;const j=judge(rv.figs,dead,sh);if(j.hits.join()!==(sh.hits||[]).join())return false;j.hits.forEach(i=>dead.add(i))}
   return true;
 }
 const seatOf=(r,uid)=>r.A?.uid===uid?'A':r.B?.uid===uid?'B':null;
-const okFigs=f=>Array.isArray(f)&&f.length===4&&f.every(p=>p&&typeof p.x==='number'&&typeof p.y==='number'&&p.x>0&&p.x<1&&p.y>0&&p.y<1);
+const okFigs=(f,n)=>Array.isArray(f)&&f.length===n&&f.every(p=>p&&typeof p.x==='number'&&typeof p.y==='number'&&p.x>0&&p.x<1&&p.y>0&&p.y<1);
 // Host only: apply an action from a player and return the new room (or null to ignore)
 function reduce(r,uid,a){
   r=JSON.parse(JSON.stringify(r));
@@ -235,16 +244,23 @@ function reduce(r,uid,a){
   }
   if(a.type==='resolve'){
     const sh=r.shots[a.idx];if(!sh||!sh.pending||other(sh.by)!==seat)return null;
-    const hits=Array.isArray(a.hits)?[...new Set(a.hits.filter(i=>Number.isInteger(i)&&i>=0&&i<4&&!st.dead[seat].has(i)))].sort():[];
+    const hits=Array.isArray(a.hits)?[...new Set(a.hits.filter(i=>Number.isInteger(i)&&i>=0&&i<st.N&&!st.dead[seat].has(i)))].sort():[];
     const pos=hits.map(i=>{const p=(a.pos||[]).find(q=>q&&q.i===i);return {i,x:clamp(+p?.x||.5),y:clamp(+p?.y||.5)}});
     sh.hits=hits;sh.pos=pos;sh.close=!hits.length&&!!a.close;delete sh.pending;return r;
   }
   if(a.type==='reveal'){
-    if(st.status!=='over'||r[seat].reveal||!okFigs(a.figs))return null;
+    if(st.status!=='over'||r[seat].reveal||!okFigs(a.figs,st.N))return null;
     r[seat].reveal={figs:a.figs.map(p=>({x:+p.x,y:+p.y})),salt:String(a.salt||'').slice(0,64)};return r;
+  }
+  if(a.type==='size'){
+    const n=Math.round(+a.n);if(!(n>=MINN&&n<=MAXN))return null;
+    if(st.status!=='waiting'&&st.status!=='placing')return null;
+    if(r.A?.ready||r.B?.ready)return null;
+    r.size=n;return r;
   }
   if(a.type==='rematch'){
     if(st.status!=='over')return null;
+    {const n=Math.round(+a.n);if(n>=MINN&&n<=MAXN)r.size=n}
     r.history=r.history||[];r.history[r.round-1]=st.winner;r.round++;r.shots=[];
     for(const s of ['A','B'])r[s]={...r[s],ready:false,commit:null,reveal:null};return r;
   }
@@ -269,7 +285,7 @@ function stopNet(){gen++;clearTimeout(retry);try{conn?.close()}catch{}try{peer?.
 function startHost(c,saved){
   stopNet();const my=gen;
   code=c;role='host';
-  room=saved||{code:c,A:{uid:me,name:myName(),ready:false,commit:null,reveal:null},B:null,round:1,shots:[],history:[]};
+  room=saved||{code:c,size:pickN,A:{uid:me,name:myName(),ready:false,commit:null,reveal:null},B:null,round:1,shots:[],history:[]};
   room.A.name=room.A.uid===me?myName():room.A.name;
   setRoom(room);
   setConn('Starting room…','wait');
@@ -326,8 +342,9 @@ function startGuest(c){
 const sent=new Set();
 function setRoom(r){
   const prev=room;room=r;
-  if(prev&&prev.round!==room.round){draft=[];aim=null}
+  if(prev&&prev.round!==room.round){draft=[];aim=null;nextN=null}
   const d=derive(room);
+  if(draft.length>d.N)draft=draft.slice(0,d.N);
   const n=(room.shots||[]).length;
   if(lastLen>=0&&n===lastLen+1)startAnim(n-1);
   lastLen=n;
@@ -360,15 +377,16 @@ function render(){
   const key=d.status+'|'+(d.status==='playing'?d.turn:'')+'|'+room.round;
   if(key!==lastKey&&!anim){lastKey=key;view=(d.status==='playing'&&d.turn===d.seat)||d.status==='over'?'theirs':'mine'}
   $('#roundChip').textContent='Round '+room.round;
-  const side=(s,r)=>{const dd=d.dead[s];return `<div class="pl${r?' r':''}"><span class="nm" style="color:${s===d.seat?'var(--me)':'var(--them)'}">${esc(s===d.seat?nameOf(s)+' (you)':(room[s]?nameOf(s):'Waiting…'))}</span><div class="heads">${[0,1,2,3].map(i=>head(s===d.seat?'#2563ff':'#9b3dff',dd.has(i))).join('')}</div></div>`};
+  const side=(s,r)=>{const dd=d.dead[s];return `<div class="pl${r?' r':''}"><span class="nm" style="color:${s===d.seat?'var(--me)':'var(--them)'}">${esc(s===d.seat?nameOf(s)+' (you)':(room[s]?nameOf(s):'Waiting…'))}</span><div class="heads">${Array.from({length:d.N},(_,i)=>i).map(i=>head(s===d.seat?'#2563ff':'#9b3dff',dd.has(i))).join('')}</div></div>`};
   $('#score').innerHTML=side(d.seat,0)+`<div class="vs">${d.wins[d.seat]} – ${d.wins[d.opp]}</div>`+side(d.opp,1);
   const oppN=esc(nameOf(d.opp)), link=location.origin+location.pathname+'#'+code;
   const shareBox=`<div class="share"><input id="shareLink" readonly value="${esc(link)}" aria-label="Invite link"><button class="btn blue" data-a="copy">Copy invite link</button></div>`;
   let prompt='', acts='';
   if(d.status==='waiting'&&mineReady){prompt='Squad hidden. Send your partner the invite link.';acts=shareBox}
   else if((d.status==='waiting'||d.status==='placing')&&!mineReady){
-    prompt=`Tap your sheet to hide your squad (${draft.length}/4)`;
-    acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button><button class="btn red" data-a="ready"${draft.length===4?'':' disabled'}>Ready</button>`+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
+    prompt=`Tap your sheet to hide your squad (${draft.length}/${d.N})`;
+    const nobodyReady=!room.A?.ready&&!room.B?.ready;
+    acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button><button class="btn red" data-a="ready"${draft.length===d.N?'':' disabled'}>Ready</button>`+(nobodyReady?`<div style="flex-basis:100%"></div>`+stepper(d.N,'size','Buddies each'):'')+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
   }
   else if(d.status==='placing'){prompt=`Waiting for ${oppN} to hide their squad…`}
   else if(d.status==='playing'&&d.pending>=0&&!anim){prompt='Checking the splat…'}
@@ -377,7 +395,7 @@ function render(){
   else if(d.status==='over'){
     const f=fairCheck(room,d.opp);
     prompt=(d.winner===d.seat?`You wiped out ${oppN}'s squad!`:`${oppN} wins this round. Loser!`)+`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:6px">${f===null?`Waiting for ${oppN}'s squad to be revealed…`:f?`Checked: ${oppN}'s squad matches every result. Fair game.`:`Warning: ${oppN}'s revealed squad doesn't match the results they reported.`}</span>`;
-    acts=`<button class="btn red big" style="max-width:320px" data-a="rematch">Rematch</button>`}
+    if(nextN==null)nextN=d.N;acts=stepper(nextN,'next','Next round: buddies each')+`<div style="flex-basis:100%"></div><button class="btn red big" style="max-width:320px" data-a="rematch">Rematch</button>`}
   $('#prompt').innerHTML=prompt;
   $('#actions').innerHTML=acts;
   $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
@@ -392,7 +410,7 @@ function sheet(sideName,d){
   if(placing)figs=draft;
   else if(sideName==='mine')figs=mySquad()?.figs||[];
   else if(d.status==='over'&&room[owner]?.reveal)figs=room[owner].reveal.figs;
-  else figs=[0,1,2,3].map(i=>d.deadPos[owner][i]||null);
+  else figs=Array.from({length:d.N},(_,i)=>d.deadPos[owner][i]||null);
   const reveal=true;
   const col=owner===d.seat?'#2563ff':'#9b3dff';
   let g=paperBG();
@@ -406,8 +424,9 @@ function sheet(sideName,d){
   const lab=sideName==='mine'?'My sheet':esc(nameOf(d.opp))+"'s sheet";
   const doFold=anim&&anim.side===sideName&&anim.phase==='fold'&&!anim.drawn;if(doFold)anim.drawn=true;
   const cls=['paper',(placing||myTurn)?'tap':'',myTurn?'turn':'',doFold?'fold':''].join(' ');
-  return `<div class="sheet" data-side="${sideName}"${hidden?' hidden':''}><div class="lab"><span>${lab}</span><span style="color:var(--muted)">${4-d.dead[owner].size} left</span></div><div class="${cls}"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></div>`;
+  return `<div class="sheet" data-side="${sideName}"${hidden?' hidden':''}><div class="lab"><span>${lab}</span><span style="color:var(--muted)">${d.N-d.dead[owner].size} left</span></div><div class="${cls}"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></div>`;
 }
+function stepper(n,kind,label){return `<div class="stepper"><span class="lbl">${label}</span><button class="btn" data-a="${kind}" data-d="-1" aria-label="Fewer buddies"${n<=MINN?' disabled':''}>−</button><output>${n}</output><button class="btn" data-a="${kind}" data-d="1" aria-label="More buddies"${n>=MAXN?' disabled':''}>+</button></div>`}
 function ago(t){const m=Math.round((Date.now()-(t||0))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 function renderLobby(){
   const g=LS.get('ss-games',[]);
@@ -419,7 +438,7 @@ function toast(t,hit){const el=$('#toast');el.textContent=t;el.className='toast'
 function sound(hit){try{ac=ac||new AudioContext();const n=ac.sampleRate*.28|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=hit?1800:650;const gn=ac.createGain();gn.gain.value=.7;s.connect(f).connect(gn).connect(ac.destination);s.start()}catch{}}
 const myName=()=>($('#nm').value.trim()||'Player').slice(0,16);
 function genCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s}
-function resetView(){lastLen=-1;anim=null;aim=null;draft=[];lastKey=''}
+function resetView(){lastLen=-1;anim=null;aim=null;draft=[];lastKey='';nextN=null}
 function createRoom(){resetView();const c=genCode();history.replaceState(null,'','#'+c);startHost(c,null)}
 function openGame(c){
   c=(c||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==5)return toast('Codes are 5 letters');
@@ -445,13 +464,13 @@ function startAnim(idx){
   };
   setTimeout(pop,800);
 }
-function randomFigs(){const out=[];let tries=0;while(out.length<4&&tries++<500){const p={x:.1+Math.random()*.8,y:.1+Math.random()*.82};if(out.every(q=>dist(p,q)>.2))out.push(p)}return out.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)}))}
+function randomFigs(n){let out=[];for(let gap=.24;out.length<n&&gap>.1;gap-=.02){out=[];let tries=0;while(out.length<n&&tries++<800){const p={x:.1+Math.random()*.8,y:.1+Math.random()*.82};if(out.every(q=>dist(p,q)>gap))out.push(p)}}return out.map(p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)}))}
 function tapSheet(sideName,p){
   if(!room||anim)return;const d=derive(room);
   if(sideName==='mine'&&!room[d.seat]?.ready){
     const i=draft.findIndex(f=>dist(f,p)<.07);
     if(i>=0)draft.splice(i,1);
-    else if(draft.length<4){if(p.x<.07||p.x>.93||p.y<.07||p.y>.93)return toast('Too close to the edge');if(draft.some(f=>dist(f,p)<.12))return toast('Too close to another buddy');draft.push({x:+p.x.toFixed(4),y:+p.y.toFixed(4)})}
+    else if(draft.length<d.N){if(p.x<.07||p.x>.93||p.y<.07||p.y>.93)return toast('Too close to the edge');if(draft.some(f=>dist(f,p)<.12))return toast('Too close to another buddy');draft.push({x:+p.x.toFixed(4),y:+p.y.toFixed(4)})}
     render();
   } else if(sideName==='theirs'&&d.status==='playing'&&d.turn===d.seat){aim={x:clamp(p.x),y:clamp(p.y)};render()}
 }
@@ -459,17 +478,20 @@ function tapSheet(sideName,p){
 /* ---------- events ---------- */
 $('#nm').addEventListener('input',()=>LS.set('ss-name',$('#nm').value));
 $('#create').addEventListener('click',createRoom);
+$('#nOut').textContent=pickN;
+$('#lobby').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;pickN=Math.min(MAXN,Math.max(MINN,pickN+ +b.dataset.n));LS.set('ss-n',pickN);$('#nOut').textContent=pickN});
 $('#joinForm').addEventListener('submit',e=>{e.preventDefault();openGame($('#codeIn').value)});
 $('#lobby').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openGame(o.dataset.open)});
 $('#back').addEventListener('click',leave);
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}});
 $('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
 $('#actions').addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
-  if(a==='shuffle'){draft=randomFigs();render()}
+  if(a==='shuffle'){draft=randomFigs(derive(room).N);render()}
   if(a==='clear'){draft=[];render()}
-  if(a==='ready'&&draft.length===4){const figs=draft.map(f=>({x:f.x,y:f.y})),salt=newSalt();LS.set(sqKey(),{figs,salt});act({type:'ready',uid:me,commit:fingerprint(figs,salt)})}
+  if(a==='ready'&&draft.length===derive(room).N){const figs=draft.map(f=>({x:f.x,y:f.y})),salt=newSalt();LS.set(sqKey(),{figs,salt});act({type:'ready',uid:me,commit:fingerprint(figs,salt)})}
   if(a==='fire'&&aim&&derive(room).pending<0){const x=aim.x,y=aim.y;aim=null;act({type:'shot',uid:me,x,y,seed:(Math.random()*4e9)>>>0});render()}
-  if(a==='rematch')act({type:'rematch',uid:me});
+  if(a==='rematch')act({type:'rematch',uid:me,n:nextN});
+  if(a==='size'||a==='next'){const dd=+e.target.closest('[data-a]').dataset.d,cur=a==='size'?derive(room).N:nextN,n=Math.min(MAXN,Math.max(MINN,cur+dd));if(a==='size')act({type:'size',uid:me,n});else{nextN=n;render()}}
   if(a==='copy'){const v=$('#shareLink').value;try{await navigator.clipboard.writeText(v);toast('Link copied')}catch{$('#shareLink').select();toast('Select and copy the link')}}
 });
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(h&&h!==code)openGame(h)});
