@@ -16,7 +16,9 @@ Open the GitHub Pages site, tap **Create a room**, and send the invite link to y
 
 - One static file: `index.html`. No build step, no backend.
 - Players connect directly to each other (WebRTC) through [PeerJS](https://peerjs.com/); the free public PeerJS server is used only to introduce the two browsers.
-- The room creator's browser is the referee: it checks turns, rolls the smear and decides hits, then sends each player only what they're allowed to see.
+- **Hidden squads stay hidden.** Each phone keeps its own squad and never sends it during the round. At "Ready" it shares only a fingerprint (hash) of the squad plus a random salt. When a splat lands on you, your own phone works out the hits and reports them.
+- **No fibbing.** At the end of the round both squads are revealed and checked against the fingerprints and every reported result; the game shows whether the round was fair.
+- The room creator's browser keeps the shared game state (turns, splats, score) and relays it to the other player.
 - Games are saved in each browser, so you can close the page and reopen the room from **Your games**.
 
 ## Deploy
