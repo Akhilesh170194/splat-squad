@@ -3,7 +3,7 @@
 A two-player online game inspired by the pen-and-paper "blind splat" game.
 
 1. **Hide** – each player taps their sheet to hide their stick buddies (4 by default; the room can pick 1 to 8).
-2. **Splat** – take turns aiming at the other player's blank sheet. The splat smears a little, so you never land exactly where you aimed.
+2. **Splat** – take turns tapping the other player's blank sheet; the splat lands where you tap. The splat smears a little, so you never land exactly where you aimed.
 3. **Reveal** – the sheet folds and unfolds; a blot on a buddy knocks them out.
 
 First to wipe out the other squad wins. Rematch keeps a running score.
