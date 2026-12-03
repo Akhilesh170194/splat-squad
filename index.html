@@ -96,6 +96,8 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .share input{max-width:360px;font-size:14px}
 .stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .stepper .lbl{font-weight:800}
+.btn.armed{background:var(--red);color:#fff;border-color:var(--line)}
+.item .x{min-height:40px;padding:6px 12px;box-shadow:none;border-width:2px}
 .stepper .btn{min-width:46px;padding:6px 0;font-size:22px;line-height:1}
 .stepper output{font:800 26px "Baloo 2",sans-serif;min-width:1.4em;text-align:center}
 </style>
@@ -126,7 +128,7 @@ label{font-weight:800;display:block;margin-bottom:6px}
   </section>
 
   <section id="game" hidden>
-    <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="conn" class="conn wait">Connecting…</span></div>
+    <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="conn" class="conn wait">Connecting…</span><button id="cancelRoom" class="btn ghost" style="margin-left:auto">Cancel room</button></div>
     <div id="score" class="score"></div>
     <p id="prompt" class="prompt"></p>
     <div id="tabs" class="tabs"><button class="btn ghost" data-v="theirs">Their sheet</button><button class="btn ghost" data-v="mine">My sheet</button></div>
@@ -252,6 +254,10 @@ function reduce(r,uid,a){
     if(st.status!=='over'||r[seat].reveal||!okFigs(a.figs,st.N))return null;
     r[seat].reveal={figs:a.figs.map(p=>({x:+p.x,y:+p.y})),salt:String(a.salt||'').slice(0,64)};return r;
   }
+  if(a.type==='leave'){
+    if(seat!=='B')return null;
+    r.B=null;r.shots=[];r.history=[];r.round=1;r.A={...r.A,ready:false,commit:null,reveal:null};return r;
+  }
   if(a.type==='size'){
     const n=Math.round(+a.n);if(!(n>=MINN&&n<=MAXN))return null;
     if(st.status!=='waiting'&&st.status!=='placing')return null;
@@ -320,11 +326,13 @@ function onMsg(cl,sub,text){
   if(m.mid){if(seen.has(m.mid))return;seen.add(m.mid);if(seen.size>500)seen=new Set([...seen].slice(-200))}
   if(sub==='state'&&role==='guest'){
     if(m.full===me){toast('That room is full');leave();return}
+    if(m.cancelled){toast((m.by||'The host')+' cancelled this room');removeGame(code);leave();return}
     if(m.room&&m.room.code===code&&typeof m.room==='object')setRoom(m.room);
   }
   if(sub==='to-host'&&role==='host'&&room){
     const a=m;if(typeof a.uid!=='string'||a.uid===me)return;
     if(room.B&&room.B.uid!==a.uid){if(a.type==='join')pub('state',{full:a.uid});return}
+    if(a.type==='leave'&&room.B){toast(room.B.name+' left the room');draft=[]}
     const n=reduce(room,a.uid,a);if(n)setRoom(n);else broadcast();
   }
 }
@@ -357,6 +365,27 @@ function startHost(c,saved){
   code=c;role='host';
   startNet(c,'host');
   setRoom(room);
+}
+function removeGame(c){LS.set('ss-games',LS.get('ss-games',[]).filter(x=>x.code!==c))}
+// Send one message to a room without opening it (used by Remove in the lobby)
+function quickPub(c,sub,obj,retain){
+  if(!window.mqtt)return;const m=JSON.stringify({...obj,mid:Math.random().toString(36).slice(2)});
+  for(const url of BROKERS){try{const cl=mqtt.connect(url,{clientId:'ss_'+Math.random().toString(36).slice(2,12),reconnectPeriod:0,connectTimeout:10000});
+    cl.on('connect',()=>cl.publish(TOPIC+c+'/'+sub,m,{qos:1,retain:!!retain},()=>cl.end(false)));cl.on('error',()=>{try{cl.end(true)}catch{}})}catch{}}
+}
+function cancelMsg(){return {cancelled:true,by:myName()}}
+function cancelRoom(){
+  const c=code;
+  if(role==='host')pub('state',cancelMsg(),true);
+  else pub('to-host',{type:'leave',uid:me});
+  toast(role==='host'?'Room cancelled':'You left the room');
+  removeGame(c);leave();
+}
+// Two-tap confirm: the first tap arms the button, a second tap within 3 s does it
+function confirmTap(btn,label,fn){
+  if(btn.classList.contains('armed')){clearTimeout(btn._t);btn.classList.remove('armed');fn();return}
+  btn._label=btn._label||btn.textContent;btn.textContent=label;btn.classList.add('armed');
+  btn._t=setTimeout(()=>{btn.classList.remove('armed');btn.textContent=btn._label},3000);
 }
 function startGuest(c){
   stopNet();
@@ -402,6 +431,7 @@ function render(){
   $('#lobby').hidden=!!code; $('#game').hidden=!code;
   if(!code)return renderLobby();
   $('#codeChip').textContent='Room '+code;
+  {const cb=$('#cancelRoom');if(!cb.classList.contains('armed'))cb.textContent=role==='host'?'Cancel room':'Leave room';cb._label=cb.textContent}
   if(!room)return;
   const d=derive(room);
   if(!d.seat){$('#prompt').textContent='This room already has two players.';return}
@@ -462,7 +492,7 @@ function stepper(n,kind,label){return `<div class="stepper"><span class="lbl">${
 function ago(t){const m=Math.round((Date.now()-(t||0))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 function renderLobby(){
   const g=LS.get('ss-games',[]);
-  $('#myList').innerHTML=g.length?g.map(x=>`<div class="item"><div class="t"><b>${x.vs?'vs '+esc(x.vs):'Room '+esc(x.code)}</b><small>${esc(x.code)} · ${x.role==='host'?'your room':'joined'} · round ${+x.round||1} · ${ago(x.updated)}</small></div><button class="btn" data-open="${esc(x.code)}">Open</button></div>`).join(''):'<p class="empty">No games yet.</p>';
+  $('#myList').innerHTML=g.length?g.map(x=>`<div class="item"><div class="t"><b>${x.vs?'vs '+esc(x.vs):'Room '+esc(x.code)}</b><small>${esc(x.code)} · ${x.role==='host'?'your room':'joined'} · round ${+x.round||1} · ${ago(x.updated)}</small></div><button class="btn" data-open="${esc(x.code)}">Open</button><button class="btn x" data-remove="${esc(x.code)}" aria-label="Remove game ${esc(x.code)}">Remove</button></div>`).join(''):'<p class="empty">No games yet.</p>';
 }
 
 /* ---------- actions ---------- */
@@ -513,8 +543,12 @@ $('#create').addEventListener('click',createRoom);
 $('#nOut').textContent=pickN;
 $('#lobby').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;pickN=Math.min(MAXN,Math.max(MINN,pickN+ +b.dataset.n));LS.set('ss-n',pickN);$('#nOut').textContent=pickN});
 $('#joinForm').addEventListener('submit',e=>{e.preventDefault();openGame($('#codeIn').value)});
-$('#lobby').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openGame(o.dataset.open)});
+$('#lobby').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)openGame(o.dataset.open);
+  const r=e.target.closest('[data-remove]');if(r)confirmTap(r,'Sure?',()=>{const c=r.dataset.remove,g=LS.get('ss-games',[]).find(x=>x.code===c);
+    if(g?.role==='host')quickPub(c,'state',cancelMsg(),true);else quickPub(c,'to-host',{type:'leave',uid:me});
+    removeGame(c);renderLobby();toast(g?.role==='host'?'Room cancelled':'Removed')})});
 $('#back').addEventListener('click',leave);
+$('#cancelRoom').addEventListener('click',e=>confirmTap(e.currentTarget,role==='host'?'Tap again to cancel':'Tap again to leave',cancelRoom));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}});
 $('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
 $('#actions').addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
