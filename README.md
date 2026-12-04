@@ -3,7 +3,7 @@
 A two-player online game inspired by the pen-and-paper "blind splat" game.
 
 1. **Hide** – each player taps their sheet to hide their stick buddies (4 by default; the room can pick 1 to 8).
-2. **Splat** – take turns tapping the other player's blank sheet; the splat lands where you tap. The splat smears a little, so you never land exactly where you aimed.
+2. **Splat** – take turns tapping the other player's blank sheet; the splat lands where you tap.
 3. **Reveal** – the sheet folds and unfolds; a blot on a buddy knocks them out.
 
 First to wipe out the other squad wins, and the loser gets a dare. Rematch keeps a running score.
@@ -24,7 +24,7 @@ Open the GitHub Pages site, tap **Create a room**, and send the invite link to y
 
 ## Play vs computer
 
-No partner around? Pick **Easy**, **Normal** or **Hard** and tap **Play vs computer**. It runs entirely on your phone, with no internet needed after the page loads.
+No partner around? Tap **Play vs computer** (right under Create a room) and pick **Easy**, **Normal** or **Hard** in the pop-up. It runs entirely on your phone, with no internet needed after the page loads.
 
 The computer plays fair. It hides its squad with the same fingerprint as a person and reveals it at the end, and it aims using only public clues: its own old splats, "so close" misses, radar counts and cracked helmets. Easy splats at random. Normal reads the clues. Hard reads them carefully and uses its power-ups well.
 

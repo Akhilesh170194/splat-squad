@@ -103,9 +103,22 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .house .rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .house .lbl{font-weight:800;margin-right:4px}
 .house .hint{font-size:14px;color:var(--muted);margin:2px 0 0}
-.solo{margin-top:16px;padding-top:14px;border-top:2px dashed #d9d4ef}
-.solo .rowx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
-.solo .lbl{font-weight:800;margin-right:4px}
+.starts{display:grid;gap:12px;margin-top:16px}
+.starts .btn{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:12px 18px}
+.starts small{font:700 14px Nunito,sans-serif;opacity:.9;margin-top:3px}
+.orjoin{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--muted);font-weight:800;font-size:14px}
+.orjoin::before,.orjoin::after{content:"";flex:1;border-top:2px dashed currentColor;opacity:.5}
+dialog#lvlDlg{border:3px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);padding:20px;width:min(92vw,380px);box-shadow:0 8px 0 var(--line)}
+dialog#lvlDlg::backdrop{background:rgba(29,27,51,.55)}
+dialog#lvlDlg h2{font-size:28px}
+dialog#lvlDlg p{margin:4px 0 14px;color:var(--muted)}
+.lvls{display:grid;gap:10px}
+.lvl{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;text-align:left;background:#fff;color:#1d1b33;border:3px solid var(--line);border-radius:16px;padding:10px 14px;cursor:pointer;box-shadow:0 4px 0 var(--line);font:inherit}
+.lvl:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.lvl .e{grid-row:span 2;font-size:30px}
+.lvl b{font:800 20px "Baloo 2",sans-serif;line-height:1.1}
+.lvl small{color:#5b5470;font-weight:700}
+.lvl[aria-current=true]{outline:3px solid var(--me);outline-offset:2px}
 .tg{font:800 15px Nunito,sans-serif;border:2px solid var(--line);background:#fff;color:#1d1b33;border-radius:999px;padding:7px 14px;min-height:40px;cursor:pointer}
 .tg[aria-pressed=true]{background:var(--line);color:#fff}
 .tg[disabled]{opacity:.5;cursor:default}
@@ -139,7 +152,7 @@ label{font-weight:800;display:block;margin-bottom:6px}
         <svg id="heroArt" viewBox="0 0 640 400" role="img" aria-label="Two sheets of paper with stick figures and red splats"></svg>
         <ol class="steps">
           <li><b>1. Hide</b>Tap your sheet to place your stick buddies.</li>
-          <li><b>2. Splat</b>On your turn, tap their blank sheet. The splat smears a little.</li>
+          <li><b>2. Splat</b>On your turn, tap their blank sheet. The splat lands right where you tap.</li>
           <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out. Loser gets a dare!</li>
         </ol>
       </div>
@@ -147,16 +160,29 @@ label{font-weight:800;display:block;margin-bottom:6px}
         <label for="nm">Your name</label>
         <input id="nm" maxlength="16" autocomplete="nickname" placeholder="e.g. Akhil">
         <div class="stepper" style="margin-top:14px"><span class="lbl">Buddies each</span><button type="button" class="btn" data-n="-1" aria-label="Fewer buddies">−</button><output id="nOut">4</output><button type="button" class="btn" data-n="1" aria-label="More buddies">+</button></div>
-        <p class="note" style="margin:8px 0 0">Power-ups, helmets, timers and dares can be set inside the room.</p>
-        <div style="margin-top:12px"><button id="create" class="btn big red">Create a room</button></div>
-        <form id="joinForm" class="row"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn blue">Join</button></form>
-        <div class="solo"><div class="rowx" id="lvlRow"><span class="lbl">🤖 Level</span><button type="button" class="tg" data-lvl="easy">Easy</button><button type="button" class="tg" data-lvl="normal">Normal</button><button type="button" class="tg" data-lvl="hard">Hard</button></div><button id="soloBtn" class="btn big blue">Play vs computer</button><p class="note" style="margin-top:8px">No internet or partner needed. The computer plays fair: it can't see your squad.</p></div>
+        <div class="starts">
+          <button id="create" class="btn big red">👫 Create a room<small>Play online with your partner</small></button>
+          <button id="soloBtn" class="btn big blue">🤖 Play vs computer<small>On this phone, no internet needed</small></button>
+        </div>
+        <div class="orjoin"><span>Got a code?</span></div>
+        <form id="joinForm" class="row" style="margin-top:8px"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn">Join</button></form>
         <h3>Your games</h3>
         <div id="myList" class="list"></div>
-        <p class="note">Create a room, then send your partner the link. Both of you keep the page open while you play.</p>
+        <p class="note">Power-ups, helmets, timers and dares are set inside the game.</p>
       </div>
     </div>
   </section>
+
+  <dialog id="lvlDlg" aria-labelledby="lvlTitle">
+    <h2 id="lvlTitle">Play vs computer</h2>
+    <p>Pick how smart the computer is.</p>
+    <div class="lvls">
+      <button class="lvl" data-lvl="easy"><span class="e">😊</span><b>Easy</b><small>Splats anywhere. Relaxed game.</small></button>
+      <button class="lvl" data-lvl="normal"><span class="e">🤔</span><b>Normal</b><small>Follows the clues it gets.</small></button>
+      <button class="lvl" data-lvl="hard"><span class="e">😈</span><b>Hard</b><small>Sharp aim, smart power-ups.</small></button>
+    </div>
+    <button class="btn ghost" id="lvlCancel" style="width:100%;margin-top:12px">Not now</button>
+  </dialog>
 
   <section id="game" hidden>
     <div class="gbar"><button id="back" class="btn ghost">← Rooms</button><span id="codeChip" class="chip"></span><span id="roundChip" class="chip"></span><span id="timerChip" class="chip" hidden></span><span id="conn" class="conn wait">Connecting…</span><button id="cancelRoom" class="btn ghost" style="margin-left:auto">Cancel room</button></div>
@@ -246,7 +272,7 @@ const sqKey=()=>'ss-sq2-'+code+'-'+(room?.round||1);
 const mySquad=()=>{const q=LS.get(sqKey(),null);return q&&Array.isArray(q.versions)&&q.versions.length?q:null};
 const curVer=q=>q.versions[q.versions.length-1];
 // The splat landing spot depends only on aim + seed, so both phones agree on it
-function landing(ax,ay,seed,big){const R=mulberry(seed),g=()=>(R()+R()+R()+R()-2)*1.7;const x=clamp(ax+g()*.035),y=clamp(ay+g()*.035*.75);let r=.08+R()*.04;if(big)r*=1.6;return {x:+x.toFixed(4),y:+y.toFixed(4),r:+r.toFixed(4)}}
+function landing(ax,ay,seed,big){const R=mulberry(seed);const x=clamp(ax),y=clamp(ay);let r=.08+R()*.04;if(big)r*=1.6;return {x:+x.toFixed(4),y:+y.toFixed(4),r:+r.toFixed(4)}}
 // What a splat does to a squad version: knocked-out buddies, cracked helmets, near miss
 function judge(v,dead,cracked,shieldOn,s){
   const alive=v.figs.map((f,i)=>i).filter(i=>!dead.has(i));
@@ -841,9 +867,11 @@ function tapSheet(sideName,p){
 /* ---------- events ---------- */
 $('#nm').addEventListener('input',()=>LS.set('ss-name',$('#nm').value));
 $('#create').addEventListener('click',createRoom);
-$('#soloBtn').addEventListener('click',()=>{resetView();const c=genCode();history.replaceState(null,'','#'+c);startSolo(c,null)});
-const lvlUI=()=>$('#lvlRow').querySelectorAll('[data-lvl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lvl===pickLvl));lvlUI();
-$('#lvlRow').addEventListener('click',e=>{const b=e.target.closest('[data-lvl]');if(!b)return;pickLvl=b.dataset.lvl;LS.set('ss-lvl',pickLvl);lvlUI()});
+{const dlg=$('#lvlDlg');
+  $('#soloBtn').addEventListener('click',()=>{dlg.querySelectorAll('[data-lvl]').forEach(b=>b.setAttribute('aria-current',b.dataset.lvl===pickLvl));dlg.showModal();dlg.querySelector(`[data-lvl=${pickLvl}]`).focus()});
+  $('#lvlCancel').addEventListener('click',()=>dlg.close());
+  dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();return}const b=e.target.closest('[data-lvl]');if(!b)return;
+    pickLvl=b.dataset.lvl;LS.set('ss-lvl',pickLvl);dlg.close();resetView();const c=genCode();history.replaceState(null,'','#'+c);startSolo(c,null)});}
 $('#nOut').textContent=pickN;
 $('#lobby').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;pickN=Math.min(MAXN,Math.max(MINN,pickN+ +b.dataset.n));LS.set('ss-n',pickN);$('#nOut').textContent=pickN});
 $('#joinForm').addEventListener('submit',e=>{e.preventDefault();openGame($('#codeIn').value)});
@@ -854,7 +882,7 @@ $('#lobby').addEventListener('click',e=>{const o=e.target.closest('[data-open]')
 $('#back').addEventListener('click',leave);
 $('#cancelRoom').addEventListener('click',e=>confirmTap(e.currentTarget,role==='solo'?'Tap again to end':role==='host'?'Tap again to cancel':'Tap again to leave',cancelRoom));
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;render()}});
-$('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
+$('#sheets').addEventListener('click',e=>{const p=e.target.closest('.paper');if(!p)return;const rc=p.querySelector('svg').getBoundingClientRect();tapSheet(p.parentElement.dataset.side,{x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height})});
 $('#game').addEventListener('input',e=>{if(e.target.id==='dareIn')dareDraft=e.target.value});
 $('#game').addEventListener('submit',e=>{if(e.target.id!=='dareForm')return;e.preventDefault();const t=dareDraft.trim();if(!t)return;act({type:'dare',uid:me,text:t});dareDraft='';$('#dareIn').value=''});
 $('#game').addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a;if(!room&&a!=='copy')return;
