@@ -22,6 +22,12 @@ Also: quick reactions (😂 😤 😘 😱 👏) and your own splat colour.
 
 Open the GitHub Pages site, tap **Create a room**, and send the invite link to your partner. Both players keep the page open while playing.
 
+## Play vs computer
+
+No partner around? Pick **Easy**, **Normal** or **Hard** and tap **Play vs computer**. It runs entirely on your phone, with no internet needed after the page loads.
+
+The computer plays fair. It hides its squad with the same fingerprint as a person and reveals it at the end, and it aims using only public clues: its own old splats, "so close" misses, radar counts and cracked helmets. Easy splats at random. Normal reads the clues. Hard reads them carefully and uses its power-ups well.
+
 ## How it works
 
 - One static file: `index.html`. No build step, no backend.
