@@ -2,7 +2,7 @@
 
 A two-player online game based on the pen-and-paper lipstick fold game.
 
-**Classic** (default, like the original): one sheet folded in the middle, your half at the bottom and theirs on top.
+**Classic** (default, like the original): one sheet folded down the middle, their half on the left and yours on the right.
 
 1. **Draw** – each player taps their half to place stick buddies (4 by default; the room can pick 1 to 8). Both squads appear once you're both Ready.
 2. **Dot** – on your turn, tap an empty spot on *your own* half.
