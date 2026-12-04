@@ -12,7 +12,7 @@ The page is blank and the buddies are small, so judging the mirror spot is the w
 
 **Blind** (house-rule option): squads stay hidden and you tap the other sheet directly to hunt for buddies.
 
-First to wipe out the other squad wins, and the loser gets a dare. Rematch keeps a running score.
+First to wipe out the other squad wins. A pop-up shows the result, round stats and the loser's dare, while a cartoon winner teases the loser. Rematch keeps a running score.
 
 ### House rules (set in the room before anyone is Ready)
 
