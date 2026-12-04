@@ -82,7 +82,12 @@ label{font-weight:800;display:block;margin-bottom:6px}
 @media(min-width:760px){.sheets.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tabs{display:none}.sheet[hidden]{display:block!important}}
 @media(max-width:820px){.lgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.steps{grid-template-columns:minmax(0,1fr)}.vs{font-size:20px}.pl .nm{font-size:16px}}
-@media(prefers-reduced-motion:reduce){.paper.fold,.pop{animation:none}}
+.paper.board{aspect-ratio:2/3;width:min(100%,calc((100svh - 300px)*.6667))}
+.sheet.cl .lab{width:min(100%,calc((100svh - 300px)*.6667))}
+.sheet.cl .lab+.paper{margin-bottom:6px}
+.flap{animation:flap .8s ease-in-out;transform-box:view-box;transform-origin:200px 300px}
+@keyframes flap{0%{transform:scaleY(1)}45%,55%{transform:scaleY(-1)}100%{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.paper.fold,.pop,.flap{animation:none}}
 </style>
 
 </head>
@@ -146,14 +151,14 @@ dialog#lvlDlg p{margin:4px 0 14px;color:var(--muted)}
 <div id="app">
   <section id="lobby">
     <h1>Splat Squad</h1>
-    <p class="lead">Hide your stick buddies on your sheet (4 by default, or pick 1 to 8). Take turns splatting blind at the other sheet. First to wipe out the other squad wins.</p>
+    <p class="lead">Draw your stick buddies on your half of the sheet (4 by default, or pick 1 to 8). On your turn, dot lipstick on your own half and fold: the print lands on theirs. First to wipe out the other squad wins.</p>
     <div class="lgrid">
       <div class="hero">
         <svg id="heroArt" viewBox="0 0 640 400" role="img" aria-label="Two sheets of paper with stick figures and red splats"></svg>
         <ol class="steps">
-          <li><b>1. Hide</b>Tap your sheet to place your stick buddies.</li>
-          <li><b>2. Splat</b>On your turn, tap their blank sheet. The splat lands right where you tap.</li>
-          <li><b>3. Reveal</b>Watch the sheet fold and unfold. A blot on a buddy knocks them out. Loser gets a dare!</li>
+          <li><b>1. Draw</b>Tap your half to place your stick buddies.</li>
+          <li><b>2. Dot</b>On your turn, tap your own half where the fold should print onto their buddy.</li>
+          <li><b>3. Fold</b>The sheet folds and the dot prints on their half. A blot on a buddy knocks them out. Loser gets a dare!</li>
         </ol>
       </div>
       <div class="panel">
@@ -168,7 +173,7 @@ dialog#lvlDlg p{margin:4px 0 14px;color:var(--muted)}
         <form id="joinForm" class="row" style="margin-top:8px"><input id="codeIn" maxlength="5" placeholder="Code" aria-label="Room code"><button class="btn">Join</button></form>
         <h3>Your games</h3>
         <div id="myList" class="list"></div>
-        <p class="note">Power-ups, helmets, timers and dares are set inside the game.</p>
+        <p class="note">Game style (Classic or Blind), power-ups, helmets, timers and dares are set inside the game.</p>
       </div>
     </div>
   </section>
@@ -211,8 +216,12 @@ let pickLvl=LEVELS[LS.get('ss-lvl','normal')]?LS.get('ss-lvl','normal'):'normal'
 const sizeOf=r=>Math.min(MAXN,Math.max(MINN,(r&&+r.size)||4));
 const COLORS={lipstick:'#ff2e56',ketchup:'#c81d11',ink:'#2457d6',grape:'#8b3dff',slime:'#22a447',mango:'#f29a00'};
 const colorOf=c=>COLORS[c]||COLORS.lipstick;
-const DEF_RULES={powers:true,shield:false,move:false,timer:0};
-const rulesOf=r=>({...DEF_RULES,...(r?.rules||{})});
+const DEF_RULES={mode:'classic',powers:true,shield:false,move:false,timer:0};
+// Rooms made before game styles existed have rules but no mode: those were Blind games
+const rulesOf=r=>({...DEF_RULES,...(r?.rules||{}),mode:r?.rules?(r.rules.mode==='classic'?'classic':'blind'):'classic'});
+// Classic (video) style: one sheet folded in the middle, each half 400 x 300, smaller buddies
+const CW=400, CH=300, CFR=0.02, CFIG=0.5;
+const cdist=(a,b)=>Math.hypot(a.x-b.x,(a.y-b.y)*.75);
 const REACTS=['😂','😤','😘','😱','👏'];
 const DARES=['Make chai or coffee for the winner','Send the winner a voice note singing any song','Give the winner a 2-minute shoulder massage','The winner picks the next movie or show','Say three things you love about the winner','Do your best impression of the winner','Dance for 30 seconds with no music','The winner sets your phone wallpaper for a day','Plan the next date night','Talk only in film dialogues for 5 minutes','Send the winner a selfie with your funniest face','Write a 4-line shayari for the winner','Do the dishes tonight','The winner gets one yes to any small request','Order the winner a favourite snack','Answer to a silly nickname of the winner\'s choice all day','Give a 1-minute speech on why the winner is the best','Tell the winner your most embarrassing story'];
 let pickN=Math.min(MAXN,Math.max(MINN,+LS.get('ss-n',4)||4));
@@ -225,8 +234,9 @@ let me=LS.get('ss-id',null); if(!me){me='p'+Math.random().toString(36).slice(2,1
 let nextN=null, room=null, code=null, role=null, lastLen=-1, anim=null, armed={big:false,double:false}, moveSel=null, moving=false, draftShield=0, dareDraft='', lastReact=0, busy=false, view='theirs', draft=[], lastKey='', ac=null, retry=null, gen=0;
 
 /* ---------- drawing ---------- */
-function blot(x,y,r,seed,cls='',fill='var(--red)'){
-  const R=mulberry(seed+7), n=13, cx=x*W, cy=y*H, rr=r*W, p=[];
+function blot(x,y,r,seed,cls='',fill='var(--red)'){return blotPx(x*W,y*H,r*W,seed,cls,fill)}
+function blotPx(cx,cy,rr,seed,cls='',fill='var(--red)'){
+  const R=mulberry(seed+7), n=13, p=[];
   for(let i=0;i<n;i++){const a=i/n*Math.PI*2, k=rr*(.74+R()*.42);p.push([cx+Math.cos(a)*k,cy+Math.sin(a)*k])}
   const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   let s=m(p[n-1],p[0]), d=`M${s[0].toFixed(1)} ${s[1].toFixed(1)}`;
@@ -235,11 +245,12 @@ function blot(x,y,r,seed,cls='',fill='var(--red)'){
   for(let i=0;i<3;i++){const a=R()*6.28, k=rr*(1.1+R()*.3);drops+=`<circle cx="${(cx+Math.cos(a)*k).toFixed(1)}" cy="${(cy+Math.sin(a)*k).toFixed(1)}" r="${(rr*(.06+R()*.07)).toFixed(1)}"/>`}
   return `<g class="${cls}" fill="${fill}" opacity=".88"><path d="${d}"/>${drops}<ellipse cx="${(cx-rr*.3).toFixed(1)}" cy="${(cy-rr*.35).toFixed(1)}" rx="${(rr*.22).toFixed(1)}" ry="${(rr*.12).toFixed(1)}" fill="#fff" opacity=".35"/></g>`;
 }
-function fig(x,y,color,state='',helmet=''){ // helmet: '', 'on', 'cracked'
+function fig(x,y,color,state='',helmet=''){return figPx(x*W,y*H,color,state,helmet,FIG)}
+function figPx(X,Y,color,state='',helmet='',sc=FIG){ // helmet: '', 'on', 'cracked'
   const dead=state==='dead', c=dead?'#8f8aa6':color;
   const hel=helmet?`<path d="M-9.5 -13a9.5 9.5 0 0 1 19 0z" fill="#ffb400" stroke="#1d1b33" stroke-width="2"/>${helmet==='cracked'?'<path d="M-2 -22l2 4-3 3 3 3" fill="none" stroke="#1d1b33" stroke-width="1.8"/>':''}`:'';
   const eyes=dead?`<path d="M-4.5 -15.5l3 3m0 -3l-3 3M1.5 -15.5l3 3m0 -3l-3 3" stroke-width="1.6"/>`:`<circle cx="-2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><circle cx="2.6" cy="-14" r="1.5" fill="${c}" stroke="none"/><path d="M-2.6 -10.5q2.6 2 5.2 0" stroke-width="1.5" fill="none"/>`;
-  return `<g transform="translate(${(x*W).toFixed(1)} ${(y*H).toFixed(1)}) scale(${FIG})${dead?' rotate(-16)':''}" stroke="${c}" stroke-linecap="round" stroke-linejoin="round" opacity="${state==='ghost'?.45:1}">
+  return `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc})${dead?' rotate(-16)':''}" stroke="${c}" stroke-linecap="round" stroke-linejoin="round" opacity="${state==='ghost'?.45:1}">
     <path d="M0 -6V7M-10 0L0 -3L10 0M0 7L-7 18M0 7L7 18" fill="none" stroke-width="3.4"/>
     <circle cx="0" cy="-13" r="7.5" fill="#fff" stroke-width="3"/>${eyes}${hel}</g>`;
 }
@@ -280,6 +291,12 @@ function judge(v,dead,cracked,shieldOn,s){
   for(const i of touched){if(shieldOn&&i===v.shield&&!cracked.has(i))cracks.push(i);else hits.push(i)}
   return {hits,cracks,close:!touched.length&&alive.some(i=>dist(v.figs[i],s)<s.r+FR+.07)};
 }
+function cjudge(v,dead,cracked,shieldOn,s){
+  const alive=v.figs.map((f,i)=>i).filter(i=>!dead.has(i));
+  const touched=alive.filter(i=>cdist(v.figs[i],s)<s.r+CFR), hits=[], cracks=[];
+  for(const i of touched){if(shieldOn&&i===v.shield&&!cracked.has(i))cracks.push(i);else hits.push(i)}
+  return {hits,cracks,close:!touched.length&&alive.some(i=>cdist(v.figs[i],s)<s.r+CFR+.05)};
+}
 function radarCount(v,dead){let left=0,right=0;v.figs.forEach((f,i)=>{if(!dead.has(i)){if(f.x<.5)left++;else right++}});return {left,right}}
 
 /* ---------- game rules (pure) ---------- */
@@ -290,7 +307,7 @@ function derive(r){
   for(const s of shots){if(s.pending)continue;const t=other(s.by);
     for(const i of s.hits||[])dead[t].add(i);for(const i of s.cracks||[])cracked[t].add(i);
     for(const p of s.pos||[])deadPos[t][p.i]=p;for(const p of s.cpos||[])crackPos[t][p.i]=p}
-  let status=!r.B?'waiting':!(r.A?.ready&&r.B?.ready)?'placing':'playing', winner=null;
+  let status=!r.B?'waiting':!(r.A?.ready&&r.B?.ready)||(rules.mode==='classic'&&!(r.A.open&&r.B.open))?'placing':'playing', winner=null;
   if(status==='playing'){if(dead.B.size>=N)winner='A';else if(dead.A.size>=N)winner='B';if(winner)status='over'}
   const starter=r.round%2?'A':'B', last=shots[shots.length-1];
   const turn=!last?starter:last.extra?last.by:other(last.by);
@@ -332,7 +349,7 @@ const seatOf=(r,uid)=>r.A?.uid===uid?'A':r.B?.uid===uid?'B':null;
 const okFigs=(f,n)=>Array.isArray(f)&&f.length===n&&f.every(p=>p&&typeof p.x==='number'&&typeof p.y==='number'&&p.x>0&&p.x<1&&p.y>0&&p.y<1);
 const okHash=h=>typeof h==='string'&&/^[0-9a-f]{48}$/.test(h);
 const idxList=(a,n)=>Array.isArray(a)?[...new Set(a.filter(i=>Number.isInteger(i)&&i>=0&&i<n))].sort():[];
-const fresh=p=>({...p,ready:false,commits:[],reveal:null});
+const fresh=p=>({...p,ready:false,commits:[],reveal:null,open:null});
 // Host only: apply an action from a player and return the new room (or null to ignore)
 function reduce(r,uid,a){
   r=JSON.parse(JSON.stringify(r));
@@ -346,11 +363,18 @@ function reduce(r,uid,a){
   if(!seat)return null;
   const st=derive(r), setup=(st.status==='waiting'||st.status==='placing')&&!r.A?.ready&&!r.B?.ready;
   if(a.type==='color'){if(!color)return null;r[seat].color=color;return r}
+  // Classic: once both are Ready, each phone shows its squad; it must match the fingerprint sent at Ready
+  if(a.type==='show'){
+    if(st.rules.mode!=='classic'||!r.A?.ready||!r.B?.ready||r[seat].open)return null;
+    const v={figs:(a.v?.figs||[]).map(p=>({x:+p.x,y:+p.y})),shield:Math.round(+a.v?.shield)||0,salt:String(a.v?.salt||'').slice(0,64)};
+    if(!okFigs(v.figs,st.N)||fingerprint(v)!==r[seat].commits[0])return null;
+    r[seat].open={figs:v.figs,shield:v.shield};return r;
+  }
   if(a.type==='ready'){if(r[seat].ready||!okHash(a.commit))return null;r[seat].ready=true;r[seat].commits=[a.commit];r[seat].name=name;return r}
   if(a.type==='size'){const n=Math.round(+a.n);if(!(n>=MINN&&n<=MAXN)||!setup)return null;r.size=n;return r}
   if(a.type==='rules'){
     if(!setup)return null;const x=a.rules||{},cur=rulesOf(r);
-    r.rules={powers:typeof x.powers==='boolean'?x.powers:cur.powers,shield:typeof x.shield==='boolean'?x.shield:cur.shield,move:typeof x.move==='boolean'?x.move:cur.move,timer:[0,15,30].includes(x.timer)?x.timer:cur.timer};return r;
+    r.rules={powers:typeof x.powers==='boolean'?x.powers:cur.powers,shield:typeof x.shield==='boolean'?x.shield:cur.shield,move:typeof x.move==='boolean'?x.move:cur.move,timer:[0,15,30].includes(x.timer)?x.timer:cur.timer,mode:['classic','blind'].includes(x.mode)?x.mode:cur.mode};return r;
   }
   if(a.type==='dare'){const t=String(a.text||'').replace(/\s+/g,' ').trim().slice(0,80);if(!t||st.status==='over'||(r.dares||[]).length>=20)return null;r.dares=[...(r.dares||[]),t];return r}
   if(a.type==='undare'){if(st.status==='over')return null;const d=[...(r.dares||[])];if(!(a.i>=0&&a.i<d.length))return null;d.splice(a.i,1);r.dares=d;return r}
@@ -359,16 +383,29 @@ function reduce(r,uid,a){
     if(!myTurnFree)return null;
     const big=!!a.big&&st.rules.powers&&!st.used[seat].big, dbl=!!a.double&&st.rules.powers&&!st.used[seat].double;
     const seed=(+a.seed>>>0)||1, opp=other(seat);
+    if(st.rules.mode==='classic'){
+      // The dot goes on your own half; folding prints its mirror image on theirs
+      const x=clamp(+a.x||.5), y=clamp(+a.y||.5), R=mulberry(seed);let rad=.026+R()*.012;if(big)rad*=1.6;
+      const pr={x:+(1-x).toFixed(4),y:+y.toFixed(4),r:+rad.toFixed(4)}, j=cjudge(r[opp].open,st.dead[opp],st.cracked[opp],st.rules.shield,pr);
+      const sh={by:seat,seed,x:+x.toFixed(4),y:+y.toFixed(4),px:pr.x,py:pr.y,r:pr.r,hits:j.hits,cracks:j.cracks,close:j.close};
+      if(big)sh.big=true;if(dbl)sh.extra=true;r.shots.push(sh);return r;
+    }
     const sh={by:seat,seed,...landing(clamp(+a.x||.5),clamp(+a.y||.5),seed,big),ver:Math.max(0,(r[opp].commits||[]).length-1),pending:true};
     if(big)sh.big=true;if(dbl)sh.extra=true;
     r.shots.push(sh);return r;
   }
   if(a.type==='radar'){
-    if(!myTurnFree||!st.rules.powers||st.used[seat].radar)return null;
+    if(!myTurnFree||!st.rules.powers||st.used[seat].radar||st.rules.mode==='classic')return null;
     r.radars=[...(r.radars||[]),{by:seat,at:r.shots.length,ver:Math.max(0,(r[other(seat)].commits||[]).length-1),pending:true}];return r;
   }
   if(a.type==='move'){
-    if(!myTurnFree||!st.rules.move||st.used[seat].move||!okHash(a.commit))return null;
+    if(!myTurnFree||!st.rules.move||st.used[seat].move)return null;
+    if(st.rules.mode==='classic'){
+      const i=a.i,O=r[seat].open,x=+a.x,y=+a.y;
+      if(!O||!Number.isInteger(i)||i<0||i>=st.N||st.dead[seat].has(i)||!(x>=.04&&x<=.96&&y>=.04&&y<=.96))return null;
+      O.figs[i]={x:+x.toFixed(4),y:+y.toFixed(4)};r.moves=[...(r.moves||[]),{by:seat,at:r.shots.length,i}];return r;
+    }
+    if(!okHash(a.commit))return null;
     r[seat].commits=[...r[seat].commits,a.commit];r.moves=[...(r.moves||[]),{by:seat,at:r.shots.length}];return r;
   }
   if(a.type==='resolve'){
@@ -552,6 +589,7 @@ function autoAnswer(){
   const sq=mySquad();
   if(!d.seat||!sq)return;
   const k=code+':'+room.round+':';
+  if(d.rules.mode==='classic'&&room.A?.ready&&room.B?.ready&&!room[d.seat].open&&!sent.has(k+'show')){sent.add(k+'show');setTimeout(()=>act({type:'show',uid:me,v:sq.versions[0]}),0)}
   if(d.pending>=0&&other(d.shots[d.pending].by)===d.seat&&!sent.has(k+d.pending)){
     sent.add(k+d.pending);const sh=d.shots[d.pending],v=sq.versions[sh.ver]||curVer(sq),j=judge(v,d.dead[d.seat],d.cracked[d.seat],d.rules.shield,sh);
     setTimeout(()=>act({type:'resolve',uid:me,idx:d.pending,hits:j.hits,cracks:j.cracks,close:j.close,pos:j.hits.map(i=>({i,...v.figs[i]})),cpos:j.cracks.map(i=>({i,...v.figs[i]}))}),0);
@@ -564,7 +602,7 @@ function autoAnswer(){
 }
 // The guest may reconnect and miss a message: re-send any answers the host doesn't have yet
 setInterval(()=>{if(role==='guest'&&netUp()&&online('host')&&room){const d=derive(room),k=code+':'+room.round+':';
-  if(d.pending>=0)sent.delete(k+d.pending);if(d.radarPending>=0)sent.delete(k+'r'+d.radarPending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(k+'rv');autoAnswer()}},4000);
+  if(d.pending>=0)sent.delete(k+d.pending);if(d.radarPending>=0)sent.delete(k+'r'+d.radarPending);if(d.status==='over'&&d.seat&&!room[d.seat].reveal)sent.delete(k+'rv');if(d.seat&&room.A?.ready&&room.B?.ready&&!room[d.seat].open)sent.delete(k+'show');autoAnswer()}},4000);
 
 /* ---------- turn timer (each phone runs its own clock) ---------- */
 let tKey='', tEnd=0;
@@ -609,6 +647,7 @@ function botStep(){
   if(r.A.ready&&!r.B.ready){if(!sent.has(k+'ready')){sent.add(k+'ready');later(botReady,700)}return}
   if(!r.B.ready)return;
   const sq=botSquad();if(!sq)return;
+  if(d.rules.mode==='classic'&&r.A.ready&&!r.B.open&&!sent.has(k+'show')){sent.add(k+'show');later(()=>applyBot({type:'show',v:sq.versions[0]}),300)}
   if(d.pending>=0&&d.shots[d.pending].by==='A'&&!sent.has(k+d.pending)){
     sent.add(k+d.pending);const idx=d.pending;
     later(()=>{const dd=derive(room),sh=dd.shots[idx];if(!sh?.pending)return;const v=sq.versions[sh.ver]||curVer(sq),j=judge(v,dd.dead.B,dd.cracked.B,dd.rules.shield,sh);
@@ -636,6 +675,7 @@ function botTurn(){
   if(anim){botT=setTimeout(botTurn,400);return}
   const lvl=room.level||'normal', R=d.rules, u=d.used.B, mineN=d.shots.filter(s=>s.by==='B').length;
   const chance=p=>Math.random()<p;
+  if(R.mode==='classic')return botTurnClassic(d,lvl);
   if(R.powers&&!u.radar&&(lvl==='hard'?true:chance(lvl==='normal'?.3:.12)))return applyBot({type:'radar'});
   if(R.move&&!u.move&&lvl!=='easy'){const mv=botMove(d,lvl);if(mv){const sq=botSquad();LS.set(botSqKey(),{versions:[...sq.versions,mv]});toast('Computer moved a buddy');return applyBot({type:'move',commit:fingerprint(mv)})}}
   const t=botAim(d,lvl);let big=false,dbl=false;
@@ -644,6 +684,17 @@ function botTurn(){
     if(!u.double)dbl=chance(lvl==='hard'?(t.hot?.7:.3):lvl==='normal'?.2:.1);
   }
   applyBot({type:'shot',x:t.x,y:t.y,seed:(Math.random()*4e9)>>>0,big,double:dbl});
+}
+// Classic: pick one of your buddies and dot the mirror spot on its own half. Higher levels judge the fold better.
+function botTurnClassic(d,lvl){
+  const O=room.A.open, mine=room.B.open;if(!O||!mine)return;
+  const alive=O.figs.map((f,i)=>i).filter(i=>!d.dead.A.has(i));if(!alive.length)return;
+  const cr=alive.filter(i=>d.cracked.A.has(i)), ti=cr.length?cr[0]:alive[Math.random()*alive.length|0], f=O.figs[ti];
+  const sg={easy:.12,normal:.075,hard:.05}[lvl]||.075, g=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4*sg;
+  let p;for(let t=0;t<40;t++){p={x:clamp(1-f.x+g()),y:clamp(f.y+g()*4/3)};if(!mine.figs.some((q,i)=>!d.dead.B.has(i)&&cdist(q,p)<CFR+.03))break}
+  const R=d.rules,u=d.used.B;let big=false,dbl=false;
+  if(R.powers){if(!u.big)big=Math.random()<(lvl==='hard'?.3:.15);if(!u.double)dbl=Math.random()<(lvl==='hard'?.3:.15)}
+  applyBot({type:'shot',x:+p.x.toFixed(4),y:+p.y.toFixed(4),seed:(Math.random()*4e9)>>>0,big,double:dbl});
 }
 // Pick where to splat. Easy is random; Normal and Hard read the public clues.
 function botAim(d,lvl){
@@ -706,12 +757,13 @@ function render(){
   const shareBox=`<div class="share"><input id="shareLink" readonly value="${esc(link)}" aria-label="Invite link"><button class="btn blue" data-a="copy">Copy invite link</button></div>`;
   let prompt='', acts='', powers='';
   const myTurn=d.status==='playing'&&d.turn===d.seat&&d.pending<0&&d.radarPending<0&&!anim;
-  if(d.status==='waiting'&&mineReady){prompt='Squad hidden. Send your partner the invite link.';acts=shareBox}
+  const CL=R.mode==='classic';
+  if(d.status==='waiting'&&mineReady){prompt=(CL?'Squad ready.':'Squad hidden.')+' Send your partner the invite link.';acts=shareBox}
   else if((d.status==='waiting'||d.status==='placing')&&!mineReady){
-    prompt=`Tap your sheet to hide your squad (${draft.length}/${d.N})`+(R.shield&&draft.length?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">The buddy in the yellow helmet takes 2 hits.</span>`:'');
+    prompt=(CL?`Tap your half (bottom) to draw your squad (${draft.length}/${d.N})`:`Tap your sheet to hide your squad (${draft.length}/${d.N})`)+(R.shield&&draft.length?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">The buddy in the yellow helmet takes 2 hits.</span>`:'');
     acts=`<button class="btn" data-a="shuffle">Shuffle</button><button class="btn" data-a="clear"${draft.length?'':' disabled'}>Clear</button>`+(R.shield&&draft.length>1?`<button class="btn" data-a="helmet">Helmet → next</button>`:'')+`<button class="btn red" data-a="ready"${draft.length===d.N?'':' disabled'}>Ready</button>`+(d.status==='waiting'?`<div style="flex-basis:100%"></div>`+shareBox:'');
   }
-  else if(d.status==='placing'){prompt=`Waiting for ${oppN} to hide their squad…`}
+  else if(d.status==='placing'){prompt=room[d.opp]?.ready?'Showing both squads…':`Waiting for ${oppN} to ${CL?'draw':'hide'} their squad…`}
   else if(d.status==='playing'&&(d.pending>=0||d.radarPending>=0)&&!anim){prompt=d.radarPending>=0?'Radar scanning…':'Checking the splat…'}
   else if(d.status==='playing'){
     if(anim)prompt='Splat!';
@@ -719,17 +771,17 @@ function render(){
     else if(moving)prompt=moveSel==null?'Move: tap one of your buddies':'Now tap where it should go';
     else{
       const last=d.shots[d.shots.length-1];
-      prompt=(last&&last.extra&&last.by===d.seat?'Double shot: splat again!':'Your turn: tap their sheet to splat')+(armed.big||armed.double?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">Armed: ${[armed.big&&'Big splat',armed.double&&'Double shot'].filter(Boolean).join(' + ')}</span>`:'');
+      prompt=(last&&last.extra&&last.by===d.seat?'Double shot: splat again!':CL?'Your turn: dot your half. The fold prints it on theirs':'Your turn: tap their sheet to splat')+(armed.big||armed.double?`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:4px">Armed: ${[armed.big&&'Big splat',armed.double&&'Double shot'].filter(Boolean).join(' + ')}</span>`:'');
     }
     if(myTurn&&(R.powers||R.move)){
       const u=d.used[d.seat];
-      if(R.powers)powers+=`<button class="tg" data-a="pw" data-k="big" aria-pressed="${armed.big}"${u.big?' disabled':''}>💥 Big splat${u.big?' (used)':''}</button><button class="tg" data-a="pw" data-k="double" aria-pressed="${armed.double}"${u.double?' disabled':''}>✌️ Double shot${u.double?' (used)':''}</button><button class="tg" data-a="radar"${u.radar?' disabled':''}>📡 Radar${u.radar?' (used)':''}</button>`;
+      if(R.powers)powers+=`<button class="tg" data-a="pw" data-k="big" aria-pressed="${armed.big}"${u.big?' disabled':''}>💥 Big splat${u.big?' (used)':''}</button><button class="tg" data-a="pw" data-k="double" aria-pressed="${armed.double}"${u.double?' disabled':''}>✌️ Double shot${u.double?' (used)':''}</button>`+(CL?'':`<button class="tg" data-a="radar"${u.radar?' disabled':''}>📡 Radar${u.radar?' (used)':''}</button>`);
       if(R.move)powers+=`<button class="tg" data-a="move" aria-pressed="${moving}"${u.move&&!moving?' disabled':''}>🏃 ${moving?'Cancel move':'Move a buddy'}${u.move?' (used)':''}</button>`;
     }
   }
   else if(d.status==='over'){
-    const f=fairCheck(room,d.opp);
-    prompt=(d.winner===d.seat?`You wiped out ${oppN}'s squad!`:`${oppN} wins this round. Loser!`)+`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:6px">${f===null?`Waiting for ${oppN}'s squad to be revealed…`:f?`Checked: ${oppN}'s squad matches every result. Fair game.`:`Warning: ${oppN}'s revealed squad doesn't match the results they reported.`}</span>`;
+    const f=CL?'skip':fairCheck(room,d.opp);
+    prompt=(d.winner===d.seat?`You wiped out ${oppN}'s squad!`:`${oppN} wins this round. Loser!`)+(f==='skip'?'':`<span style="display:block;font:700 15px Nunito,sans-serif;margin-top:6px">${f===null?`Waiting for ${oppN}'s squad to be revealed…`:f?`Checked: ${oppN}'s squad matches every result. Fair game.`:`Warning: ${oppN}'s revealed squad doesn't match the results they reported.`}</span>`);
     if(nextN==null)nextN=d.N;acts=stepper(nextN,'next','Next round: buddies each')+`<div style="flex-basis:100%"></div><button class="btn red big" style="max-width:320px" data-a="rematch">Rematch</button>`}
   $('#prompt').innerHTML=prompt;
   const dare=role==='solo'&&d.winner==='A'?null:dareFor(room,d);
@@ -741,6 +793,7 @@ function render(){
   if(!$('#reacts').children.length)$('#reacts').innerHTML=REACTS.map(e=>`<button data-a="react" data-e="${e}" aria-label="Send ${e}">${e}</button>`).join('');
   renderHouse(d);
   $('#tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+  if(CL){$('#tabs').hidden=true;$('#sheets').className='sheets';$('#sheets').innerHTML=board(d);return}
   const showTheirs=d.status==='playing'||d.status==='over';
   $('#tabs').hidden=!showTheirs;
   $('#sheets').className='sheets'+(showTheirs?' two':'');
@@ -756,12 +809,14 @@ function renderHouse(d){
   const dares=(room.dares||[]).map((t,i)=>`<div><span></span>${d.status!=='over'?`<button class="btn" data-a="undare" data-i="${i}" aria-label="Remove dare">✕</button>`:''}</div>`).join('');
   let h=`<div class="house"><h3>House rules</h3>`;
   if(setupPhase){
+    h+=`<div class="rowx"><span class="lbl">Game style</span>${[['classic','📄 Classic'],['blind','🙈 Blind']].map(([k,l])=>`<button class="tg" data-a="mode" data-v="${k}" aria-pressed="${R.mode===k}"${editable?'':' disabled'}>${l}</button>`).join('')}</div>
+    <p class="hint" style="margin-top:0">${R.mode==='classic'?'Like the video: both squads are on show. Dot your own half and the fold prints it on theirs.':'Squads stay hidden. You tap their sheet directly and hunt for buddies.'}</p>`;
     h+=`<div class="rowx">${editable?stepper(d.N,'size','Buddies each'):`<span class="lbl">Buddies each: ${d.N}</span>`}</div>
     <div class="rowx">${tg('powers','💥 Power-ups')}${tg('shield','⛑️ Helmet buddy')}${tg('move','🏃 Move a buddy')}</div>
     <div class="rowx"><span class="lbl">Turn timer</span>${[0,15,30].map(v=>`<button class="tg" data-a="timer" data-v="${v}" aria-pressed="${R.timer===v}"${editable?'':' disabled'}>${v?v+'s':'Off'}</button>`).join('')}</div>
-    <p class="hint">${role==='solo'?(editable?'Change these before you tap Ready.':'Locked for this round.'):editable?'Either of you can change these until someone taps Ready.':'Locked: someone is already Ready.'} Power-ups: one Big splat, Double shot and Radar each per round.</p>`;
+    <p class="hint">${role==='solo'?(editable?'Change these before you tap Ready.':'Locked for this round.'):editable?'Either of you can change these until someone taps Ready.':'Locked: someone is already Ready.'} Power-ups: one Big splat, Double shot${R.mode==='blind'?' and Radar':''} each per round.</p>`;
   }else{
-    h+=`<p class="hint" style="margin-bottom:6px">${[R.powers&&'Power-ups',R.shield&&'Helmet buddy',R.move&&'Move a buddy',R.timer&&R.timer+'s timer'].filter(Boolean).join(' · ')||'Classic rules'}</p>`;
+    h+=`<p class="hint" style="margin-bottom:6px">${[R.mode==='classic'?'Classic':'Blind',R.powers&&'Power-ups',R.shield&&'Helmet buddy',R.move&&'Move a buddy',R.timer&&R.timer+'s timer'].filter(Boolean).join(' · ')||'Classic rules'}</p>`;
   }
   h+=`<div class="rowx"><span class="lbl">My splat colour</span>${sw}</div>`;
   if(d.status!=='over'&&role!=='solo')h+=`<div class="rowx"><span class="lbl">Dares for the loser</span></div><div class="dlist">${dares}</div>
@@ -771,6 +826,34 @@ function renderHouse(d){
   box.innerHTML=h;
   box.querySelectorAll('.dlist span').forEach((el,i)=>el.textContent=room.dares[i]);
   const di=$('#dareIn');if(di){di.value=dareDraft;if(focused){di.focus();di.setSelectionRange(dareDraft.length,dareDraft.length)}}
+}
+// Classic board: their half on top, my half below, fold line between. Each half uses owner-local
+// coordinates with y=0 at the fold, so a dot at (x,y) on one half prints at (1-x,y) on the other.
+function board(d){
+  const mine=d.seat, op=d.opp, R=d.rules;
+  const tf=o=>o===mine?(p=>[p.x*CW,CH+p.y*CH]):(p=>[(1-p.x)*CW,(1-p.y)*CH]);
+  const aShot=anim?room.shots[anim.idx]:null, folding=!!(anim&&anim.phase==='fold');
+  const doFlap=folding&&!anim.drawn;if(doFlap)anim.drawn=true;
+  const half=o=>{
+    const T=tf(o);let g=`<rect x="0" y="${o===mine?CH:0}" width="${CW}" height="${CH}" fill="#fff"/>`;
+    d.shots.forEach((s,i)=>{const now=anim&&anim.idx===i, col=colorOf(room[s.by]?.color);
+      if(s.by===o){const [X,Y]=T(s);g+=blotPx(X,Y,s.r*CW,s.seed,now&&doFlap?'pop':'',col)}
+      else if(s.px!=null&&!(now&&folding)){const [X,Y]=T({x:s.px,y:s.py});g+=blotPx(X,Y,s.r*CW,s.seed+1,now?'pop':'',col)}});
+    let figs=null,shield=-1;
+    if(o===mine){if(!room[mine]?.ready){figs=draft;shield=R.shield?draftShield:-1}else{const sq=mySquad(),v=room[mine].open||(sq&&curVer(sq));figs=v?.figs||[];shield=R.shield&&v?v.shield:-1}}
+    else{const O=room[op]?.open;figs=O?.figs||null;shield=R.shield&&O?O.shield:-1}
+    (figs||[]).forEach((f,i)=>{const dead=d.dead[o].has(i),cr=d.cracked[o].has(i),[X,Y]=T(f);
+      g+=figPx(X,Y,o===mine?'#2563ff':'#9b3dff',dead?'dead':'',cr?'cracked':(i===shield?'on':''),CFIG);
+      if(o===mine&&moving&&moveSel===i)g+=`<circle cx="${X}" cy="${Y}" r="15" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="5 4"/>`});
+    if(!figs)g+=`<text x="${CW/2}" y="${CH/2}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="17" fill="#8f8aa6">${room[op]?esc(nameOf(op))+(room[op].ready?' is ready':' is drawing their squad…'):'Waiting for your partner…'}</text>`;
+    return g;
+  };
+  const order=aShot&&aShot.by===op?[mine,op]:[op,mine];
+  let g='';for(const o of order)g+=`<g${doFlap&&aShot.by===o?' class="flap"':''}>${half(o)}</g>`;
+  g+=`<line x1="10" x2="${CW-10}" y1="${CH}" y2="${CH}" stroke="#cfc9e4" stroke-width="2" stroke-dasharray="7 6"/>`;
+  const myTurn=d.status==='playing'&&d.turn===d.seat&&!anim&&!moving, act_=!room[mine]?.ready||myTurn||moving;
+  const lab=(t,o)=>`<div class="lab"><span>${t}</span><span style="color:var(--muted)">${d.N-d.dead[o].size} left</span></div>`;
+  return `<div class="sheet cl" data-side="board">${lab(esc(nameOf(op))+"'s half",op)}<div class="paper board${act_?' tap':''}${myTurn||moving?' turn':''}"><svg viewBox="0 0 ${CW} ${CH*2}">${g}</svg></div>${lab('My half ↓',mine)}</div>`;
 }
 function sheet(sideName,d){
   const owner=sideName==='mine'?d.seat:d.opp, placing=sideName==='mine'&&!room[d.seat]?.ready;
@@ -844,6 +927,7 @@ const r4=p=>({x:+p.x.toFixed(4),y:+p.y.toFixed(4)});
 const okSpot=(p,list,skip)=>{if(p.x<.05||p.x>.95||p.y<.05||p.y>.95){toast('Too close to the edge');return false}if(list.some((f,i)=>i!==skip&&dist(f,p)<.09)){toast('Too close to another buddy');return false}return true};
 function tapSheet(sideName,p){
   if(!room||anim)return;const d=derive(room);
+  if(sideName==='board')return tapBoard(d,p);
   if(sideName==='mine'&&!room[d.seat]?.ready){
     const i=draft.findIndex(f=>dist(f,p)<.055);
     if(i>=0){draft.splice(i,1);if(draftShield>=draft.length)draftShield=0}
@@ -862,6 +946,29 @@ function tapSheet(sideName,p){
     const a={type:'shot',uid:me,x:clamp(p.x),y:clamp(p.y),seed:(Math.random()*4e9)>>>0,big:armed.big,double:armed.double};
     armed={big:false,double:false};act(a);
   }
+}
+
+const okSpotC=(p,list,skip)=>{if(p.x<.05||p.x>.95||p.y<.06||p.y>.94){toast('Too close to the edge');return false}if(list.some((f,i)=>i!==skip&&cdist(f,p)<.07)){toast('Too close to another buddy');return false}return true};
+function tapBoard(d,q){
+  const myTurn=d.status==='playing'&&d.turn===d.seat&&d.pending<0;
+  if(q.y<.5){if(myTurn||!room[d.seat]?.ready)toast('Tap your own half, at the bottom');return}
+  const p={x:q.x,y:(q.y-.5)*2};
+  if(!room[d.seat]?.ready){
+    const i=draft.findIndex(f=>cdist(f,p)<.045);
+    if(i>=0){draft.splice(i,1);if(draftShield>=draft.length)draftShield=0}
+    else if(draft.length<d.N){if(!okSpotC(p,draft))return;draft.push(r4(p))}
+    return render();
+  }
+  const O=room[d.seat].open;if(!O)return;
+  if(moving){
+    if(moveSel==null){const i=O.figs.findIndex((f,i)=>!d.dead[d.seat].has(i)&&cdist(f,p)<.05);if(i<0)return toast('Tap one of your buddies that is still standing');moveSel=i;return render()}
+    if(!okSpotC(p,O.figs,moveSel))return;const i=moveSel;moving=false;moveSel=null;
+    act({type:'move',uid:me,i,x:p.x,y:p.y});toast('Buddy moved. Now take your shot!');return render();
+  }
+  if(!myTurn)return;
+  if(O.figs.some((f,i)=>!d.dead[d.seat].has(i)&&cdist(f,p)<CFR+.03))return toast("That's your own buddy! Tap an empty spot");
+  const a={type:'shot',uid:me,x:clamp(p.x),y:clamp(p.y),seed:(Math.random()*4e9)>>>0,big:armed.big,double:armed.double};
+  armed={big:false,double:false};act(a);
 }
 
 /* ---------- events ---------- */
@@ -895,6 +1002,7 @@ $('#game').addEventListener('click',async e=>{const el=e.target.closest('[data-a
   if(a==='size'||a==='next'){const dd=+el.dataset.d,cur=a==='size'?d.N:nextN,n=Math.min(MAXN,Math.max(MINN,cur+dd));if(a==='size')act({type:'size',uid:me,n});else{nextN=n;render()}}
   if(a==='rule')act({type:'rules',uid:me,rules:{[el.dataset.k]:!d.rules[el.dataset.k]}});
   if(a==='timer')act({type:'rules',uid:me,rules:{timer:+el.dataset.v}});
+  if(a==='mode'){draft=[];draftShield=0;act({type:'rules',uid:me,rules:{mode:el.dataset.v}})}
   if(a==='undare')act({type:'undare',uid:me,i:+el.dataset.i});
   if(a==='color'){LS.set('ss-col',el.dataset.c);act({type:'color',uid:me});render()}
   if(a==='pw'){armed[el.dataset.k]=!armed[el.dataset.k];render()}

@@ -1,18 +1,25 @@
 # Splat Squad
 
-A two-player online game inspired by the pen-and-paper "blind splat" game.
+A two-player online game based on the pen-and-paper lipstick fold game.
 
-1. **Hide** – each player taps their sheet to hide their stick buddies (4 by default; the room can pick 1 to 8).
-2. **Splat** – take turns tapping the other player's blank sheet; the splat lands where you tap.
-3. **Reveal** – the sheet folds and unfolds; a blot on a buddy knocks them out.
+**Classic** (default, like the original): one sheet folded in the middle, your half at the bottom and theirs on top.
+
+1. **Draw** – each player taps their half to place stick buddies (4 by default; the room can pick 1 to 8). Both squads appear once you're both Ready.
+2. **Dot** – on your turn, tap an empty spot on *your own* half.
+3. **Fold** – the sheet folds and the dot prints at the mirror spot on their half. A blot on a buddy knocks them out.
+
+The page is blank and the buddies are small, so judging the mirror spot is the whole skill.
+
+**Blind** (house-rule option): squads stay hidden and you tap the other sheet directly to hunt for buddies.
 
 First to wipe out the other squad wins, and the loser gets a dare. Rematch keeps a running score.
 
 ### House rules (set in the room before anyone is Ready)
 
-- **Power-ups** (on by default): once per round each – 💥 Big splat, ✌️ Double shot, 📡 Radar (how many of their buddies are on the left vs right half).
+- **Game style**: Classic or Blind.
+- **Power-ups** (on by default): once per round each – 💥 Big splat, ✌️ Double shot, and in Blind 📡 Radar (how many of their buddies are on the left vs right half).
 - **Helmet buddy**: one buddy wears a helmet and takes two hits.
-- **Move a buddy**: once per round, secretly move one surviving buddy.
+- **Move a buddy**: once per round, move one surviving buddy (secretly in Blind).
 - **Turn timer**: 15 or 30 seconds, then a random splat.
 - **Dares**: 18 built-in dares plus your own; one is picked for the loser.
 
