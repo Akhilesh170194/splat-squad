@@ -94,8 +94,7 @@ label{font-weight:800;display:block;margin-bottom:6px}
 .ocard .sub{margin:2px 0 6px;color:var(--muted);font-weight:700}
 .scene{position:relative;background:#fff;border:3px solid var(--line);border-radius:18px;margin:8px 0 12px;overflow:hidden}
 .scene svg{display:block;width:100%;height:auto}
-.bubble{position:absolute;left:31%;top:8px;max-width:62%;background:var(--line);color:#fff;font:800 15px Nunito,sans-serif;padding:6px 12px;border-radius:14px;line-height:1.25;text-align:left}
-.bubble::after{content:"";position:absolute;left:-8px;top:14px;border:8px solid transparent;border-right-color:var(--line);border-left:0}
+.bubble{position:absolute;left:8%;top:8px;width:max-content;max-width:84%;background:var(--line);color:#fff;font:800 15px Nunito,sans-serif;padding:6px 12px;border-radius:14px;line-height:1.25;text-align:left}
 .bubble.say{animation:say .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes say{0%{transform:scale(.4)}100%{transform:scale(1)}}
 .bounce{animation:bounce .55s ease-in-out infinite}
@@ -316,7 +315,7 @@ const sqKey=()=>'ss-sq2-'+code+'-'+(room?.round||1);
 const mySquad=()=>{const q=LS.get(sqKey(),null);return q&&Array.isArray(q.versions)&&q.versions.length?q:null};
 const curVer=q=>q.versions[q.versions.length-1];
 // The splat landing spot depends only on aim + seed, so both phones agree on it
-function landing(ax,ay,seed,big){const R=mulberry(seed);const x=clamp(ax),y=clamp(ay);let r=.03+R()*.012;if(big)r*=1.6;return {x:+x.toFixed(4),y:+y.toFixed(4),r:+r.toFixed(4)}}
+function landing(ax,ay,seed,big){const R=mulberry(seed);const x=clamp(ax),y=clamp(ay);let r=.036;if(big)r*=1.6;return {x:+x.toFixed(4),y:+y.toFixed(4),r:+r.toFixed(4)}}
 // What a splat does to a squad version: knocked-out buddies, cracked helmets, near miss
 function judge(v,dead,cracked,shieldOn,s){
   const alive=v.figs.map((f,i)=>i).filter(i=>!dead.has(i));
@@ -418,7 +417,7 @@ function reduce(r,uid,a){
     const seed=(+a.seed>>>0)||1, opp=other(seat);
     if(st.rules.mode==='classic'){
       // The dot goes on your own half; folding prints its mirror image on theirs
-      const x=clamp(+a.x||.5), y=clamp(+a.y||.5), R=mulberry(seed);let rad=.03+R()*.012;if(big)rad*=1.6;
+      const x=clamp(+a.x||.5), y=clamp(+a.y||.5), R=mulberry(seed);let rad=.036;if(big)rad*=1.6;
       const pr={x:+x.toFixed(4),y:+y.toFixed(4),r:+rad.toFixed(4)}, j=cjudge(r[opp].open,st.dead[opp],st.cracked[opp],st.rules.shield,pr);
       const sh={by:seat,seed,x:+x.toFixed(4),y:+y.toFixed(4),px:pr.x,py:pr.y,r:pr.r,hits:j.hits,cracks:j.cracks,close:j.close};
       if(big)sh.big=true;if(dbl)sh.extra=true;r.shots.push(sh);return r;
@@ -743,7 +742,8 @@ function botAim(d,lvl){
   for(let t=0;t<tries;t++){
     const p=rnd();let sc=Math.random()*jit;
     for(const {s,i} of mine){const w=i<lastMove?.5:1,dd=dist(p,s);
-      if(dd<s.r+FR*.5)sc-=3*w;else if(s.close&&dd<s.r+FR+.09)sc+=2.2*w}
+      if(dd<s.r+FR)sc-=12*w;else if(dd<s.r+FR+.04)sc-=1.5*w;
+      if(s.close&&dd>s.r+FR&&dd<s.r+FR+.08)sc+=2.2*w}
     for(const q of deadPts)if(dist(p,q)<.09)sc-=1;
     if(rad){const tot=rad.left+rad.right;if(tot)sc+=(p.x<.5?rad.left:rad.right)/tot*(lvl==='hard'?2.5:1.5)}
     if(sc>bs){bs=sc;best=p}
@@ -1051,7 +1051,13 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpper
 
 /* ---------- end-of-round pop-up: winner teases loser ---------- */
 let overT=null;
-const TEASE=['Hehe, too easy!','Bye bye buddies! 👋','Better luck next time 😘','Want a tissue, {L}? 🤧','Who is the loser now? 😜','Lipstick suits you, {L} 💄','Champion of the sheet! 🏆','Shall I go easy next time? 😏'];
+const TEASE=['Hehe, too easy!','Bye bye buddies! 👋','Better luck next time 😘','Want a tissue, {L}? 🤧','Who is the loser now? 😜','Lipstick suits you, {L} 💄','Champion of the sheet! 🏆','Shall I go easy next time? 😏',
+  'Kya hua {L}? Aim kahan tha? 🎯','Rona mat {L}, next time pakka 😂','Itna bhi easy mat banao yaar 🥱','Sheet ka asli boss main hoon 😎','{L}, practice karke aana 📚','Ek aur round? Phir se haaroge 😜',
+  'Thoda aur zor lagao {L} 💪','Mujhse panga? Kabhi nahi 😏','Aaj ka hero: {W} 🦸','Arre {L}, buddies ko bachana tha! 🙈','Kahan dekh ke maara tha? 👀','Lipstick bhi mujhe jitwana chahti thi 💋',
+  'Bas itna hi dum tha? 😆','{L}, chai bana do please ☕','Splat king/queen is here 👑','Next time thoda dhyaan se 🤓','Mere buddies bach gaye, tumhare? 😝','Fold karte hi khel khatam 📄',
+  'Main toh warm-up kar raha tha 🏃','Oops! Sab gaye 😬','{L} ki squad: RIP 🪦','Haarna bhi ek kala hai 🎨','Loser ko dare yaad hai na? 😈','Ye toh trailer tha, picture abhi baaki hai 🎬',
+  'GG {L}, GG 🤝','Ek bhi nahi bacha? Wow 😂','Pro tip: buddies chhupao 🤫','Score board dekh lo zara 📊','Agli baar handicap doon? 😇','Mujhe trophy chahiye 🏆',
+  'Yeh lipstick lucky hai 💄✨','Too slow, {L}! 🐢','Mera aim, mera rule 🎯','Itna sad face kyun? 😏','Chalo, ek hug de do 🤗','{W} wins. Again. 😎'];
 function maybeShowOver(){
   if(anim||!room||!code)return;
   const k=code+':'+room.round, seen=LS.get('ss-overseen',[]);
@@ -1068,9 +1074,9 @@ function showOver(){
   const a=st(w), b=st(l);
   const row=(t,k)=>`<tr><td>${t}</td><td>${a[k]}</td><td>${b[k]}</td></tr>`;
   const dare=role==='solo'&&w==='A'?null:dareFor(room,d);
-  const tease=TEASE.map(t=>t.replace('{L}',L_));
+  const tease=TEASE.map(t=>t.replace('{L}',L_).replace('{W}',W_));
   // the cartoon: winner bounces and waves under a crown, loser sulks under a rain cloud with a lipstick blot
-  const scene=`<svg viewBox="0 0 340 180" aria-hidden="true">
+  const scene=`<svg viewBox="0 0 340 236" aria-hidden="true"><path d="M70 30L94 30L84 84z" fill="#1d1b33"/><g transform="translate(0 56)">
     <line x1="0" y1="166" x2="340" y2="166" stroke="#e7e3f3" stroke-width="3"/>
     <g class="bounce"><g fill="none" stroke="${wc}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
       <path d="M80 122L66 160M80 122L94 160M80 86V122"/>
@@ -1088,7 +1094,7 @@ function showOver(){
       <circle cx="260" cy="110" r="2" fill="${lc}"/><circle cx="272" cy="110" r="2" fill="${lc}"/>
       ${blotPx(274,99,10,7,'',ink)}
       <circle class="tear" cx="258" cy="116" r="3" fill="#6aa8ff"/><circle class="tear" style="animation-delay:.5s" cx="274" cy="116" r="3" fill="#6aa8ff"/></g>
-  </svg>`;
+  </g></svg>`;
   const o=$('#over');
   o.innerHTML=`${Array.from({length:26},(_,i)=>`<i class="cf" style="left:${(i*37)%100}%;background:${Object.values(COLORS)[i%6]};animation-duration:${2.4+(i%5)*.5}s;animation-delay:${-(i%7)*.4}s"></i>`).join('')}
   <div class="ocard">
@@ -1104,9 +1110,11 @@ function showOver(){
   o.querySelector('.sub').textContent=`${W_} splatted all of ${L_}'s buddies in round ${room.round}`;
   o.querySelector('.wn').textContent=W_;o.querySelector('.ln').textContent=L_;
   if(dare)o.querySelector('.dt').textContent=dare;
-  const bub=o.querySelector('.bubble');let ti=Math.random()*tease.length|0;
-  const say=()=>{bub.textContent=tease[ti++%tease.length];bub.classList.remove('say');void bub.offsetWidth;bub.classList.add('say')};
-  say();clearInterval(overT);overT=setInterval(say,2200);
+  // one tease per round, picked from the last splat's seed so both phones show the same one; skip recent repeats
+  const recent=LS.get('ss-teased',[]), last=d.shots[d.shots.length-1];let ti=((last?.seed||7)>>>0)%tease.length;
+  for(let n=0;n<tease.length&&recent.includes(ti);n++)ti=(ti+7)%tease.length;
+  LS.set('ss-teased',[ti,...recent.filter(x=>x!==ti)].slice(0,20));
+  o.querySelector('.bubble').textContent=tease[ti];
   o.hidden=false;o.querySelector('[data-o=rematch]').focus();
   sound(true);try{navigator.vibrate?.(iWon?[60,40,60]:200)}catch{}
 }
