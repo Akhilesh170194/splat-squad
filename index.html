@@ -718,37 +718,80 @@ function botTurn(){
   }
   applyBot({type:'shot',x:t.x,y:t.y,seed:(Math.random()*4e9)>>>0,big,double:dbl});
 }
-// Classic: pick one of your buddies and dot the mirror spot on its own half. Higher levels judge the fold better.
+// Classic: like a person, the computer picks one of your buddies and keeps at it until it's out,
+// judging the fold a little better after every miss. Higher levels start sharper and learn faster.
+const CLV={easy:{sg:.14,learn:.92},normal:{sg:.095,learn:.8},hard:{sg:.07,learn:.66}};
 function botTurnClassic(d,lvl){
   const O=room.A.open, mine=room.B.open;if(!O||!mine)return;
+  const R=d.rules,u=d.used.B,L=CLV[lvl]||CLV.normal, tol=.036+CFR;
+  const myAlive=mine.figs.map((f,i)=>i).filter(i=>!d.dead.B.has(i));
+  const blocked=p=>myAlive.some(i=>cdist(mine.figs[i],p)<CFR+.03);
+  // Move a buddy: if your last print only just missed one of mine, run it somewhere quiet
+  if(R.move&&!u.move&&lvl!=='easy'){
+    const theirs=d.shots.filter(s=>s.by==='A'),last=theirs[theirs.length-1];
+    const i=last?myAlive.find(i=>cdist(mine.figs[i],{x:last.px,y:last.py})<tol*2.2):undefined;
+    if(i!=null&&(lvl==='hard'||Math.random()<.6)){
+      let best=null,bs=-1e9;
+      for(let t=0;t<300;t++){const p={x:.07+Math.random()*.86,y:.07+Math.random()*.86};
+        if(mine.figs.some((f,j)=>j!==i&&cdist(f,p)<.1))continue;
+        let sc=0;for(const s of theirs)sc-=Math.max(0,.25-cdist(p,{x:s.px,y:s.py}));
+        if(sc>bs){bs=sc;best=p}}
+      if(best){toast('Computer moved a buddy');return applyBot({type:'move',i,x:+best.x.toFixed(4),y:+best.y.toFixed(4)})}
+    }
+  }
   const alive=O.figs.map((f,i)=>i).filter(i=>!d.dead.A.has(i));if(!alive.length)return;
-  const cr=alive.filter(i=>d.cracked.A.has(i)), ti=cr.length?cr[0]:alive[Math.random()*alive.length|0], f=O.figs[ti];
-  const sg={easy:.13,normal:.085,hard:.06}[lvl]||.085, g=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4*sg;
-  let p;for(let t=0;t<40;t++){p={x:clamp(f.x+g()),y:clamp(f.y+g()*.75)};if(!mine.figs.some((q,i)=>!d.dead.B.has(i)&&cdist(q,p)<CFR+.03))break}
-  const R=d.rules,u=d.used.B;let big=false,dbl=false;
-  if(R.powers){if(!u.big)big=Math.random()<(lvl==='hard'?.3:.15);if(!u.double)dbl=Math.random()<(lvl==='hard'?.3:.15)}
+  // stay on the buddy my last miss went for; otherwise a cracked helmet first, then any buddy I can reach
+  const mineShots=d.shots.filter(s=>s.by==='B'), last=mineShots[mineShots.length-1];
+  const reach=i=>{const f=O.figs[i];for(let t=0;t<12;t++){const p={x:clamp(f.x+(Math.random()-.5)*.05),y:clamp(f.y+(Math.random()-.5)*.05)};if(!blocked(p))return true}return !blocked(f)};
+  let ti=-1;
+  if(last&&!last.hits?.length){const near=alive.filter(reach).sort((a,b)=>cdist(O.figs[a],{x:last.px,y:last.py})-cdist(O.figs[b],{x:last.px,y:last.py}))[0];
+    if(near!=null&&cdist(O.figs[near],{x:last.px,y:last.py})<.25)ti=near}
+  if(ti<0){const cr=alive.filter(i=>d.cracked.A.has(i)&&reach(i)), ok=alive.filter(reach);ti=cr[0]??ok[Math.random()*ok.length|0]??alive[0]}
+  const f=O.figs[ti];
+  // misses already spent on this buddy sharpen the aim
+  const tries=mineShots.filter(s=>cdist(O.figs[ti],{x:s.px,y:s.py})<.25).length;
+  const sg=Math.max(.018,L.sg*Math.pow(L.learn,tries)), g=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4*sg;
+  let p=null;for(let t=0;t<60;t++){const q={x:clamp(f.x+g()),y:clamp(f.y+g()*.75)};if(!blocked(q)){p=q;break}}
+  if(!p){for(let t=0;t<200&&!p;t++){const q={x:clamp(f.x+(Math.random()-.5)*.2),y:clamp(f.y+(Math.random()-.5)*.2)};if(!blocked(q))p=q}}
+  if(!p)p={x:.5,y:.5};
+  let big=false,dbl=false;
+  if(R.powers){
+    const sure=sg<tol*.75, near=last&&!last.hits?.length&&cdist(f,{x:last.px,y:last.py})<tol*2;
+    if(!u.big)big=lvl==='easy'?Math.random()<.12:(near||(d.cracked.A.has(ti)))&&(lvl==='hard'||Math.random()<.5);
+    if(!u.double)dbl=lvl==='easy'?Math.random()<.12:sure&&alive.length>1&&(lvl==='hard'||Math.random()<.5);
+  }
   applyBot({type:'shot',x:+p.x.toFixed(4),y:+p.y.toFixed(4),seed:(Math.random()*4e9)>>>0,big,double:dbl});
 }
-// Pick where to splat. Easy is random; Normal and Hard read the public clues.
+// Blind: pick where to splat using only what the game has shown.
+// Easy just avoids ground it already splatted. Normal and Hard also sweep the sheet evenly,
+// chase near misses and radar counts, and finish off cracked helmets.
 function botAim(d,lvl){
-  const rnd=()=>({x:.08+Math.random()*.84,y:.08+Math.random()*.84});
-  if(lvl==='easy'){const p=rnd();return {...p,hot:false}}
-  for(const i of Object.keys(d.crackPos.A)){if(d.dead.A.has(+i))continue;const p=d.crackPos.A[i],e=lvl==='hard'?.015:.05;return {x:clamp(p.x+(Math.random()-.5)*e),y:clamp(p.y+(Math.random()-.5)*e),hot:true}}
+  const rnd=()=>({x:.06+Math.random()*.88,y:.06+Math.random()*.88});
+  // ground I've splatted is empty, except where a cracked helmet is still standing
+  const mine=d.shots.map((s,i)=>({s,i})).filter(o=>o.s.by==='B'&&!o.s.pending&&!(o.s.cracks||[]).some(c=>!d.dead.A.has(c)));
   const lastMove=Math.max(-1,...(room.moves||[]).filter(m=>m.by==='A').map(m=>m.at));
-  const mine=d.shots.map((s,i)=>({s,i})).filter(o=>o.s.by==='B'&&!o.s.pending);
+  const covered=(p,from=-1)=>mine.some(({s,i})=>i>from&&dist(p,s)<s.r+FR);
+  // a cracked helmet is a known target, unless I've already splatted that spot since (then it must have moved)
+  for(const i of Object.keys(d.crackPos.A)){if(d.dead.A.has(+i))continue;const p=d.crackPos.A[i];
+    const at=d.shots.findIndex(s=>s.by==='B'&&(s.cracks||[]).includes(+i));
+    if(covered(p,at))continue;const e={easy:.07,normal:.04,hard:.012}[lvl]||.04;
+    return {x:clamp(p.x+(Math.random()-.5)*e),y:clamp(p.y+(Math.random()-.5)*e),hot:true}}
   const rad=d.radars.filter(x=>x.by==='B'&&!x.pending).pop(), deadPts=Object.values(d.deadPos.A);
-  const tries=lvl==='hard'?240:90, jit=lvl==='hard'?.3:1.3;
+  // a near miss is only a clue while no buddy has since been knocked out inside its ring
+  const easy=lvl==='easy', rings=easy?[]:mine.filter(({s})=>s.close&&!deadPts.some(q=>dist(q,s)<s.r+FR+.08));
+  const tries={easy:50,normal:120,hard:300}[lvl]||120, jit={easy:.7,normal:.9,hard:.25}[lvl]||.9;
   let best=rnd(),bs=-1e9;
   for(let t=0;t<tries;t++){
-    const p=rnd();let sc=Math.random()*jit;
-    for(const {s,i} of mine){const w=i<lastMove?.5:1,dd=dist(p,s);
-      if(dd<s.r+FR)sc-=12*w;else if(dd<s.r+FR+.04)sc-=1.5*w;
-      if(s.close&&dd>s.r+FR&&dd<s.r+FR+.08)sc+=2.2*w}
+    const p=rnd();let sc=Math.random()*jit, dmin=1;
+    for(const {s,i} of mine){const w=i<lastMove?.5:1,dd=dist(p,s);dmin=Math.min(dmin,dd);
+      if(dd<s.r+FR)sc-=12*w;else if(dd<s.r+FR+.03)sc-=1*w}
+    for(const {s,i} of rings){const dd=dist(p,s);if(dd>s.r+FR&&dd<s.r+FR+.08)sc+=(i<lastMove?1:2.5)}
+    sc+=Math.min(dmin,.22)*({easy:5,normal:5,hard:8}[lvl]||5);
     for(const q of deadPts)if(dist(p,q)<.09)sc-=1;
-    if(rad){const tot=rad.left+rad.right;if(tot)sc+=(p.x<.5?rad.left:rad.right)/tot*(lvl==='hard'?2.5:1.5)}
+    if(rad&&!easy){const tot=rad.left+rad.right;if(tot)sc+=(p.x<.5?rad.left:rad.right)/tot*(lvl==='hard'?2.5:1.5)}
     if(sc>bs){bs=sc;best=p}
   }
-  return {x:+best.x.toFixed(4),y:+best.y.toFixed(4),hot:bs>1.6};
+  return {x:+best.x.toFixed(4),y:+best.y.toFixed(4),hot:rings.some(({s})=>{const dd=dist(best,s);return dd>s.r+FR&&dd<s.r+FR+.08})};
 }
 // If the player's last splat only just missed one of its buddies, run that buddy into ground already splatted.
 function botMove(d,lvl){
